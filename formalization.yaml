@@ -1,125 +1,224 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
-# formalization.yaml v0.4. Replace every TEMPLATE value before submitting.
-# Replace a placeholder list with [] only when its adjacent comment permits it;
-# lists described as required must remain nonempty.
 version: "v0.4"
 
 project:
-  name: "TEMPLATE: name of the formalization"
+  name: "Bent-function certificates for Tokareva's derivative conjecture in dimension 8"
   description: >-
-    TEMPLATE: concise public account of the mathematical content and principal
-    results of the formalization
-  # Required nonempty list of name strings or mappings with a nonempty name.
+    Tokareva's derivative conjecture (2016) says that, for even n, every balanced Boolean function
+    on 𝔽₂ⁿ of algebraic degree at most n/2 − 1 with a nonzero period is a derivative
+    g(x) + g(x + a) of a bent function g. It holds for n ≤ 6 and fails for every even n ≥ 10. This
+    Lean 4 development concerns n = 8. A function on 𝔽₂⁸ with a nonzero period is, after an
+    invertible linear change of variables, a function of seven coordinates. Gillot and Langevin
+    classified the functions of degree at most 3 on 𝔽₂⁷ under affine equivalence; 768 of their
+    3,486 class representatives are balanced. The development proves, with Lean's kernel checking
+    an explicit bent function for each, that each of those 768 functions (listed here as truth
+    tables, and matched to the published file by a script outside Lean) is a derivative of a bent
+    function on 𝔽₂⁸; that being such a derivative is preserved by affine changes of variables;
+    and the reduction from 𝔽₂⁸ to 𝔽₂⁷. It then proves the n = 8 case of the conjecture under one
+    explicit hypothesis: that the 768 listed functions represent every balanced function of
+    degree at most 3 on 𝔽₂⁷, which is Gillot and Langevin's computer classification and is not
+    proved here.
   authors:
-    - "TEMPLATE: formalizer name"
-  # Required root licence. Keep this in sync with the Apache-2.0 LICENSE file.
+    - "David I. Goldstick"
   license: "Apache-2.0"
-  # Required nonempty list of name strings or mappings with a nonempty name.
-  # For a thin wrapper, name people responsible for this submitted wrapper;
-  # submission authorization separately covers the underlying formalization.
   responsible_maintainers:
-    - "TEMPLATE: person responsible for this formalization"
-
-# Omit repository for an ordinary project: Palomar treats this submitted
-# repository as the substantive proof development. If this repository is only
-# a thin Comparator wrapper, uncomment and pin the actual formalization in this
-# exact shape:
-# repository:
-#   substantive_formalization:
-#     id: "TEMPLATE: owner/repository or https://github.com/owner/repository"
-#     revision: "TEMPLATE: full 40-character lowercase commit SHA"
+    - "David I. Goldstick"
 
 classification:
-  # Use 1–2 official arXiv identifiers such as math.LO and 1–8 five-character
-  # MSC 2020 identifiers such as 03B35.
-  arxiv: ["TEMPLATE: official arXiv identifier such as math.LO"]
-  msc2020: ["TEMPLATE: five-character MSC 2020 identifier such as 03B35"]
+  arxiv: ["math.CO", "cs.IT"]
+  msc2020: ["06E30", "94D10", "94A60", "68V20"]
 
 sources:
-  # Sources must be nonempty. Every source needs a title and relationship; the
-  # relationship must be exactly formalizes, adapts, independently-proves,
-  # background, or other.
-  # Choose one result origin:
-  # - For a theorem first presented by this formalization, set one source to
-  #   type: original-proof and relationship: other. All additional source
-  #   relationships must be background or other.
-  # - Otherwise, omit type: original-proof and give at least one source a
-  #   formalizes, adapts, or independently-proves relationship. A new proof of
-  #   a known published result is source-based and uses independently-proves.
-  # Type, authors, contributors, id, location, note, license, and
-  # author_endorsement are optional; remove them when genuinely inapplicable.
-  # Authors are bibliographic authors. Contributors record other source roles,
-  # with one name and free-form role such as editor or problem-proposer.
-  # Type is a concise free-text
-  # description such as article, paper, book, formalization, web post, folklore,
-  # conversation, or other. The exact value original-proof is reserved for the
-  # result-origin declaration described above.
-  # Original-result example:
-  # - title: "TEMPLATE: describe the result first presented here"
-  #   type: original-proof
-  #   relationship: other
-  - title: "TEMPLATE: title of the mathematical source"
+  - title: "Tokareva's derivative conjecture in dimension 8: a bent function for each of the 768 classes of balanced cubics in seven variables"
+    type: original-proof
+    relationship: other
+    note: >-
+      Found by computer search on 2026-12-09 and first presented here. A search of the literature
+      on the same day (Shaporenko's 2023 article and 2024 thesis, Potapov's preprints, and the 2026
+      preprints that disprove the conjecture for n ≥ 10) found the conjecture stated as verified
+      for n ≤ 6 only. The result is not peer reviewed.
+  - title: "Classification of some cosets of the Reed–Muller code"
     authors:
-      - "TEMPLATE: source author"
-    contributors:
-      - name: "TEMPLATE: source contributor"
-        role: "TEMPLATE: contributor role, for example editor or problem-proposer"
-    id: "TEMPLATE: stable identifier or versioned URL"
-    type: "TEMPLATE: concise source kind, for example article, book, or formalization"
-    location: "TEMPLATE: stable URL or bibliographic location, if available"
-    relationship: "TEMPLATE: formalizes, adapts, independently-proves, background, or other"
-    note: "TEMPLATE: explain relationship or author_endorsement: other; otherwise remove"
-    license: "TEMPLATE: source license or unknown"
-    author_endorsement: "TEMPLATE: participated, endorsed, no-response, not-contacted, declined, n/a, or other"
+      - "Valérie Gillot"
+      - "Philippe Langevin"
+    id: "doi:10.1007/s12095-023-00652-4"
+    type: "article"
+    location: "Cryptography and Communications 15 (2023); arXiv:2208.02469v3; data at https://langevin.univ-tln.fr/project/agl7/aglclass.html"
+    relationship: "background"
+    note: >-
+      The classification of the Boolean functions of degree at most 3 in 7 variables under affine
+      equivalence (3,486 classes, 768 of them balanced). Its completeness is the hypothesis of the
+      conditional theorem and is not formalized. The 768 tables in this repository are the
+      balanced entries of the authors' file B-0-3-7.dat (SHA-256 07ead6fb…fa75846 as downloaded on
+      2026-12-09), which tools/check_tables.py checks outside Lean.
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "On the set of derivatives of a Boolean bent function"
+    authors:
+      - "Natalia N. Tokareva"
+    id: "doi:10.17223/2226308X/9/14"
+    type: "article"
+    location: "Prikladnaya Diskretnaya Matematika. Prilozhenie 9 (2016), 35 (in Russian)"
+    relationship: "background"
+    note: "The derivative conjecture."
+    license: "unknown"
+    author_endorsement: "n/a"
+  - title: "Derivatives of bent functions in connection with the bent sum decomposition problem"
+    authors:
+      - "Alexander Shaporenko"
+    id: "doi:10.1007/s10623-022-01167-4"
+    type: "article"
+    location: "Designs, Codes and Cryptography 91(5) (2023), 1607–1625"
+    relationship: "background"
+    note: >-
+      Earlier work on the conjecture. The author's 2024 thesis, which contains this article's
+      results, says the conjecture was verified for n ≤ 6.
+    license: "unknown"
+    author_endorsement: "n/a"
+  - title: "A counterexample to Tokareva's conjecture on sums of two bent functions"
+    authors:
+      - "Yansong Feng"
+      - "Hao Jiang"
+      - "Guancheng Li"
+      - "Tianyi Li"
+      - "Lili Tang"
+    id: "arXiv:2610.32239v1"
+    type: "preprint"
+    location: "https://arxiv.org/abs/2610.32239"
+    relationship: "background"
+    note: "Theorem 4.7: the derivative conjecture is false for every even n ≥ 10."
+    license: "unknown"
+    author_endorsement: "n/a"
+  - title: "Existence of balanced functions that are not derivative of bent functions"
+    authors:
+      - "Vladimir N. Potapov"
+    id: "doi:10.1109/Redundancy59964.2023.10330175"
+    type: "conference paper"
+    location: "REDUNDANCY 2023, IEEE, 51–53; arXiv:2309.04244"
+    relationship: "background"
+    note: "Disproved the derivative conjecture for large n by counting."
+    license: "unknown"
+    author_endorsement: "n/a"
 
 related_formalizations:
-  # Remove this field or use [] when none are known.
-  - id: "TEMPLATE: stable URL or identifier for earlier formalization"
-    relationship: "TEMPLATE: builds-on, adapts, independent, supersedes, or other"
-    note: "TEMPLATE: explain the relationship"
+  - id: "https://github.com/innov8ion/tokareva-bent-counterexamples"
+    relationship: "other"
+    note: >-
+      By the same author: a Lean 4 proof that the derivative conjecture fails for n = 10. The
+      definitions of bent function, algebraic degree, balance, period and bent derivative here
+      are the ones used there. This repository does not depend on it.
 
 status:
   scope: >-
-    TEMPLATE: state exactly what is and is not formalized, including any weaker
-    theorem, changed hypotheses, or omitted material.
-  # Count the proof development, excluding Challenge.lean's deliberate sorry.
-  # Replace each count with an unquoted nonnegative integer, for example 0.
-  sorry_count: "TEMPLATE: unquoted nonnegative integer"
-  sorry_in_definitions: "TEMPLATE: unquoted nonnegative integer"
-  axioms: ["TEMPLATE: declaration names, or replace this list with []"]
-  # status.main_results is optional. Add it only when a short curated
-  # project-level list is useful; it need not mirror Comparator declarations.
+    Three unconditional results and one conditional result, for the definitions in
+    TokarevaDerivative/Defs.lean, which Challenge.lean restates. Unconditional: (1) each of the
+    768 Boolean functions on 𝔽₂⁷ given by the truth tables in `repTables` is balanced, has
+    algebraic degree at most 3 and, as a function of the last seven coordinates of 𝔽₂⁸, is a
+    derivative of a bent function; (2) being a derivative of a bent function is preserved by
+    x ↦ L x + b for L invertible linear; (3) a function on 𝔽₂ⁿ⁺¹ with a nonzero period is, after
+    an invertible linear change of variables, a function of the last n coordinates, with balance
+    and degree bounds preserved. Conditional: the n = 8 case of Tokareva's derivative conjecture,
+    under the explicit hypothesis that every balanced function of degree at most 3 on 𝔽₂⁷ is
+    affinely equivalent to one of the 768 listed functions. That hypothesis is Gillot and
+    Langevin's classification. It is not proved here, and Lean does not check that `repTables`
+    lists the functions of their published file; tools/check_tables.py checks that outside
+    Lean. So this repository does not contain a complete formal proof of the n = 8 case.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
 
 automation:
   methods:
-    - method: "TEMPLATE: manual, copilot, agent, autonomous, or other"
-      models: ["TEMPLATE: model names, or replace this list with []"]
-      framework: "TEMPLATE: framework name, or n/a"
-      tool_setup: "TEMPLATE: exact detail, such as AI-assisted, editors, tactics, agents, or other tools used"
+    - method: "agent"
+      models: []
+      framework: "Claude Code"
+      tool_setup: >-
+        An AI coding agent ran the computer search for the certificates, wrote the definitions,
+        statements, checkers and proofs, and compiled locally, iterating on errors. The
+        certificate modules are generated by tools/gen_certs.py from tools/certificates.json.
       cost:
-        wall_time: "TEMPLATE: approximate elapsed effort"
-        spend_usd: "TEMPLATE: amount, subscription-based, or not tracked"
-        hardware: "TEMPLATE: local machine, API-only, or other"
-      prompting_notes: "TEMPLATE: representative prompting notes, or n/a"
-  spend_usd: "TEMPLATE: total amount, subscription-based, or not tracked"
-  notes: "TEMPLATE: describe the overall human and automation workflow"
+        wall_time: "about one day, search included"
+        spend_usd: "subscription-based"
+        hardware: "local machine (Apple M4, 10 cores, 32 GB)"
+      prompting_notes: >-
+        Directed by David I. Goldstick, who chose the target and approved the scope, including
+        the decision to state the dimension 8 theorem conditionally.
+  spend_usd: "subscription-based"
+  notes: >-
+    The formalization was produced by an AI coding agent under the direction of David I.
+    Goldstick, who is responsible for it. The search that found the certificates is not part of
+    the proof: Lean checks each certificate.
 
 fidelity:
-  divergences: "TEMPLATE: all known divergences from the cited source, or none known"
+  divergences: >-
+    There is no source paper; the result is first presented here. The theorem for dimension 8
+    is conditional on the classification of Gillot and Langevin, stated as an explicit hypothesis
+    about the list `repTables`, and is not a complete formal proof of that case. The 768 functions
+    are given by truth tables (natural-number literals read by `ofTable`), because no smaller
+    description of 768 specific functions is available; the position of a point in a table reads
+    its coordinates as binary digits, most significant first, so the variables a, …, g of Gillot
+    and Langevin's file are the coordinates x₆, …, x₀. Algebraic degree at most d is defined as
+    being the evaluation of a polynomial over 𝔽₂ of total degree at most d, which is equivalent to
+    the degree of the algebraic normal form being at most d. In `IsBentDerivative` the direction
+    a may be any vector, including 0; a function with a = 0 would be identically 0, so this
+    changes nothing for balanced functions. Affine equivalence is stated as h(x) = r(L x + b) with
+    L an invertible linear map. The hypothesis of the conditional theorem is about the list
+    `repTables`, so it combines two things: the completeness of Gillot and Langevin's
+    classification, and that `repTables` lists the balanced entries of their published file,
+    which only tools/check_tables.py checks, outside Lean. A different order of variables or
+    binary digits could not make the hypothesis false, because permuting coordinates is an
+    invertible linear map. The count of 768 balanced representatives comes from filtering their
+    list of 3,486 and is not a number stated in their paper as far as this record knows. `IsBent`
+    uses 2^(n/2) with natural-number division, so for odd n no function is bent and for n = 0
+    every function is; the literature defines bent functions for even n only, and the theorem on
+    affine changes of variables, stated for every n, has content for even n.
 
 review:
-  status: "TEMPLATE: honest review status, for example self-assessed"
+  status: "self-assessed"
   reviewers:
-    - "TEMPLATE: reviewer name, or none"
-  notes: "TEMPLATE: describe statement audits and mathematical review performed"
+    - "none"
+  notes: >-
+    No independent human review. The certificates were first checked by a standalone script and
+    by one independent AI review of the computation, then by Lean's kernel here. The statements and metadata had one statement audit by a second AI model,
+    different from the one that drafted them, in a fresh read-only context; it returned PASS,
+    and its wording suggestions were applied.
 
 alignment:
-  namespace: "TEMPLATE: project namespace"
+  namespace: "TokarevaDerivative"
   statements:
-    - source: "TEMPLATE: source theorem or section"
-      lean: "TEMPLATE: fully qualified Lean declaration"
-      module: "TEMPLATE: Lean module containing the declaration"
-      status: "TEMPLATE: proved, partial, adapted, or other honest description"
-      note: "TEMPLATE: explain the correspondence and any qualifications"
+    - source: "this formalization: the list has 768 entries"
+      lean: "TokarevaDerivative.repTables_length"
+      module: "Solution"
+      status: "proved"
+      note: "The number of balanced classes in Gillot and Langevin's list."
+    - source: "this formalization: the certificates"
+      lean: "TokarevaDerivative.certificates"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        For each listed function h: balanced, degree at most 3, and h as a function of the last
+        seven coordinates of 𝔽₂⁸ is a derivative of a bent function. Lean's kernel checks an
+        explicit bent function for each.
+    - source: "this formalization: affine changes of variables"
+      lean: "TokarevaDerivative.isBentDerivative_comp_affine"
+      module: "Solution"
+      status: "proved"
+      note: "Every n, every invertible linear L and vector b."
+    - source: "this formalization: reduction to a function of the last coordinates"
+      lean: "TokarevaDerivative.exists_lift_of_period"
+      module: "Solution"
+      status: "proved"
+      note: "Every n; balance and every degree bound pass to the reduced function."
+    - source: "this formalization: Tokareva's derivative conjecture (2016) for n = 8"
+      lean: "TokarevaDerivative.tokarevaDerivative_eight_of_classification"
+      module: "Solution"
+      status: "conditional"
+      note: >-
+        Hypothesis: every balanced function of degree at most 3 on 𝔽₂⁷ is affinely equivalent to
+        one of the 768 listed functions. This is the classification of Gillot and Langevin
+        (doi:10.1007/s12095-023-00652-4), a computer result that is not proved here.
 
-acknowledgements: "TEMPLATE: libraries, tools, and people to credit"
+acknowledgements: >-
+  Valérie Gillot and Philippe Langevin for the classification and its published data; Natalia
+  Tokareva for the conjecture; the Mathlib community; Palomar's template and Comparator for the
+  packaging.

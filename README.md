@@ -1,82 +1,100 @@
-# palomar-agent-template
+# Bent-function certificates for Tokareva's derivative conjecture in dimension 8, in Lean 4
 
-A harness-agnostic (**Claude Code**, **Codex**, **Antigravity**, **Grok Build**, **GitHub Copilot**, or another) GitHub Template Repository for formalizing mathematical and ML/AI theorems from arXiv in **Lean 4**, verifying them for the **[Palomar Registry](https://palomar-registry.org/)**, and archiving releases on **Zenodo** (with DOI and ORCID citation metadata).
+A Boolean function f on 𝔽₂ⁿ (n even) is *bent* when every Walsh coefficient W_f(ω) = ∑ₓ (−1)^(f(x) + ⟨x, ω⟩) has absolute value 2^(n/2).
 
-Built directly on upstream [`PalomarRegistry/PalomarTemplate`](https://github.com/PalomarRegistry/PalomarTemplate) with vendored verification scripts, cross-harness orchestration adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/skills/`, `.claude/`), macOS-compatible local checks, and release tooling.
+> **Derivative conjecture** (Tokareva 2016). For even n, every balanced Boolean function on 𝔽₂ⁿ of algebraic degree at most n/2 − 1 with a nonzero period is a derivative g(x) + g(x + a) of a bent function g.
 
-## Prerequisites
+The conjecture holds for n ≤ 6 and is false for every even n ≥ 10 ([arXiv:2610.32239](https://arxiv.org/abs/2610.32239)). This repository is about the remaining case, n = 8.
 
-Before running the local checks and release tooling, make sure you have:
+**What is proved here, and what is not.**
 
-- **`elan`** (Lean 4 toolchain manager; installs the pinned Lean toolchain automatically)
-- **Ruby** 2.6 or later (the one that comes with macOS is enough; Bundler only if running the local license check)
-- **Python 3.9+** (`str.removeprefix`, `Path.is_relative_to`, PEP 585 type hints)
-- **GitHub CLI (`gh`)** signed in with `admin:repo_hook` (for Zenodo webhook verification in `release.sh`) and `gist` (if using the `palomar-submit.sh` fallback)
-- **`curl` 7.76+** (`--fail-with-body` support)
-- **`bubblewrap`** on Linux (required by `lake comparator`; macOS uses `scripts/kernels-local.sh`)
+- **Proved, with no hypotheses.** Each of 768 listed functions on 𝔽₂⁷ is balanced, has degree at most 3 and is a derivative of a bent function on 𝔽₂⁸. They are the balanced functions among the 3,486 class representatives in Gillot and Langevin's classification of the functions of degree at most 3 on 𝔽₂⁷ under affine equivalence. Lean's kernel checks an explicit bent function for each. Being a derivative of a bent function is preserved by affine changes of variables, and a function on 𝔽₂⁸ with a nonzero period reduces to a function of seven coordinates.
+- **Proved under one hypothesis.** The n = 8 case of the conjecture, assuming that the 768 listed functions represent *every* balanced function of degree at most 3 on 𝔽₂⁷.
+- **Not proved here.** That hypothesis. It is the computer classification of V. Gillot and P. Langevin, [*Classification of some cosets of the Reed–Muller code*](https://doi.org/10.1007/s12095-023-00652-4) (Cryptogr. Commun. 2023, [arXiv:2208.02469](https://arxiv.org/abs/2208.02469)). So this is not a complete formal proof of the n = 8 case. Lean also does not check that the 768 tables are the ones in their published file; `tools/check_tables.py` checks that outside Lean.
 
-## Quickstart (creating a new formalization)
+```lean
+theorem TokarevaDerivative.certificates : ∀ t ∈ repTables,
+    IsBalanced (ofTable t : BoolFun 7) ∧ HasDegreeLE (ofTable t : BoolFun 7) 3 ∧
+      IsBentDerivative (lift (ofTable t : BoolFun 7))
 
-Most people point an agent at this repository and let it follow `AGENTS.md` and `docs/PROTOCOL.md`. These are the same steps by hand.
+theorem TokarevaDerivative.isBentDerivative_comp_affine {n : ℕ} (f : BoolFun n)
+    (L : (Fin n → ZMod 2) ≃ₗ[ZMod 2] (Fin n → ZMod 2)) (b : Fin n → ZMod 2) :
+    IsBentDerivative (fun x => f (L x + b)) ↔ IsBentDerivative f
 
-1. Create a new public GitHub repository from this template, clone it, and install the local pre-commit guard:
-   ```bash
-   ./scripts/install-git-hooks.sh
-   ```
-2. Check for prior formalizations before anything else:
-   ```bash
-   python3 scripts/check-prior-work.py 2601.12345v1 "paper title keywords"
-   ```
-   and run the GitHub and `formal-conjectures` searches it prints.
-3. Decide what to formalize (Human Gate 1). List what the proof rests on: computation, results cited from other work, and theory Mathlib lacks. A proof that rests on a large computation gets a time-boxed feasibility test before the statement is written (`docs/PROTOCOL.md`, Stages 1 and 2).
-4. Rename the placeholder library, fetch the prebuilt Mathlib cache, and fetch the pinned arXiv version's LaTeX source into `.arxiv/` (gitignored):
-   ```bash
-   ./scripts/init.sh MyTheoremName
-   lake exe cache get
-   python3 scripts/fetch-arxiv.py 2601.12345v1
-   ```
-   *(Once `init.sh` removes `PalomarTemplate.lean`, CI switches from template mode to derived-repository mode. The metadata job stays red until every `TEMPLATE:` placeholder in `formalization.yaml`, `.zenodo.json` and `CITATION.cff` is replaced and `.audit-pin` is recorded in step 5.)*
-5. Write the statement and its metadata: `Challenge.lean`, `MyTheoremName/Defs.lean` (every definition the Challenge restates, in the same order), a non-vacuity theorem in `MyTheoremName/Basic.lean`, `comparator.json`, `formalization.yaml`, `CITATION.cff` and `.zenodo.json`. Then have the statement audited independently: a fresh context, read-only, on a different model from the one that wrote it. A different model family is an optional further check. Record the audit pin:
-   ```bash
-   python3 scripts/check-audit-pin.py --record --auditor "<the model or person that audited>" --drafter "<the model or person that wrote the statement>"
-   ```
-6. Prove the theorem across `MyTheoremName/Basic.lean`, `MyTheoremName/Lemmas/*.lean` and `Solution.lean`. A lemma is done when `./scripts/check-lemma.sh <Module> <Decl...>` passes for it, and `python3 scripts/check-frozen.py <freeze-commit>` shows that no statement fixed at the freeze has changed. Scripts that generate data a proof relies on go in `tools/`.
-7. Replace this README with one for your formalization (CI rejects the template's), then run the full local verification suite before pushing:
-   ```bash
-   python3 scripts/check-lean-sources.py
-   ruby scripts/validate-formalization.rb
-   python3 scripts/validate-zenodo.py
-   python3 scripts/check-audit-pin.py --require
-   python3 scripts/lint-claims.py
-   ./scripts/bump-palomar-submission.sh --check
-   ./scripts/check-toolchain-sync.sh
-   ./scripts/check-lemma.sh Solution
-   ./scripts/check-lemma.sh MyTheoremName.Basic <the non-vacuity theorem>
-   ./scripts/check-statements.sh
-   ./scripts/kernels-local.sh
-   ```
-8. Push commit `A` to `main`, wait for green `CI`, and dispatch **Palomar Preflight** (`palomar-preflight.yml`) on exact commit `A`.
-9. Submit commit `A` at **https://submit.palomar-registry.org/** via browser sign-in (primary route). Monitor status with `python3 scripts/palomar-monitor.py --review`.
-10. After Palomar registers commit `A`, enable the repo in Zenodo and run:
-    ```bash
-    ./scripts/release.sh <owner>/<repo> v1.0.0 <40-char-commit-A>
-    ```
-    The script ends by saying what is left, which `python3 scripts/after-release.py --palomar-id <the ID>` looks up again at any time. After a first release that is: the Palomar entry in the Zenodo record's metadata (no new version); the all-versions DOI in ORCID; and one untagged commit on `main` with the Palomar + Zenodo links in `README.md`, the all-versions DOI in `CITATION.cff` as a top-level `doi:` line, and the Palomar entry in `.zenodo.json` (`--write` adds the last two). After a later release usually nothing is left, as long as the README names no version. Telling the paper's author is optional: `scripts/draft-author-email.py` writes a draft for you to send yourself. The agent then closes the run: it says what now exists and offers a debrief.
+theorem TokarevaDerivative.exists_lift_of_period {n : ℕ} (f : BoolFun (n + 1))
+    (a : Fin (n + 1) → ZMod 2) (ha : a ≠ 0) (hp : IsPeriod f a) :
+    ∃ (h : BoolFun n) (L : (Fin (n + 1) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 1) → ZMod 2)),
+      (∀ x, f (L x) = lift h x) ∧ (IsBalanced f → IsBalanced h) ∧
+        ∀ d, HasDegreeLE f d → HasDegreeLE h d
 
-## After a run: ask for a debrief
+theorem TokarevaDerivative.tokarevaDerivative_eight_of_classification
+    (hclass : ∀ h : BoolFun 7, IsBalanced h → HasDegreeLE h 3 →
+      ∃ t ∈ repTables, ∃ (L : (Fin 7 → ZMod 2) ≃ₗ[ZMod 2] (Fin 7 → ZMod 2))
+        (b : Fin 7 → ZMod 2), ∀ x, h x = ofTable t (L x + b)) :
+    ∀ f : BoolFun 8, IsBalanced f → HasDegreeLE f 3 → (∃ a, a ≠ 0 ∧ IsPeriod f a) →
+      IsBentDerivative f
+```
 
-One debrief from an agent that has done the work finds problems that no review of the text does. When a run ends, finished or stopped early, the agent offers one, and asks you three questions of your own first; the questions are in `docs/PROTOCOL.md` (When the Run Ends). It sends nothing: the text is yours to pass on. If you maintain or use this template, send what it says to the template's maintainers.
+`repTables` is a list of 768 truth tables (`repTables_length`), `ofTable t` is the function with truth table `t`, and `lift h` is `h` as a function of the last seven coordinates of 𝔽₂⁸.
 
-## Keeping the guidance current
+## Status of the result
 
-The rules in `AGENTS.md` and `docs/PROTOCOL.md` improve after a repository is created. `./scripts/update-guidance.sh` refreshes them from the template's latest version tag. It changes guidance files only, never scripts or workflows, so a repository's scripts stay as they were when it was created, and it says which of the template's scripts are missing there or differ; commits them on their own, and stops for your approval when an update changes the invariants, how updates are run, the submission and release rules, or the statement auditor's instructions, or when it would overwrite guidance you edited or bring back guidance you deleted. `.template-version` records which version a repository has, and `CHANGELOG.md` says what changed.
+The certificates were found by computer search on 9 December 2026. A literature search on the same day found the conjecture stated as verified for n ≤ 6 only (Shaporenko's 2023 article and 2024 thesis; Potapov, arXiv:2303.16547v3). The result has had one independent AI review of the computation and no peer review. The Lean statements and the metadata had one statement audit by a second AI model in a fresh read-only context, which returned PASS. The search itself is not part of the proof and is not in this repository.
 
-## Documentation
+## How the proof works
 
-- [`AGENTS.md`](AGENTS.md) — The rules every agent follows, in any harness.
-- [`docs/PROTOCOL.md`](docs/PROTOCOL.md) — The six-stage runbook, from choosing a paper to the release.
-- [`docs/COMPUTATIONAL-PROOFS.md`](docs/COMPUTATIONAL-PROOFS.md) — For proofs that rest on a large computation.
-- [`.claude/rules/lean.md`](.claude/rules/lean.md) and [`.claude/agents/`](.claude/agents/) — Lean rules and role briefs for helper agents.
-- [`.agents/skills/arxiv-to-palomar/SKILL.md`](.agents/skills/arxiv-to-palomar/SKILL.md) — The workflow as an agent skill.
-- [`CHANGELOG.md`](CHANGELOG.md) — What changed in each template version.
-- [Palomar Submission Policy](https://github.com/PalomarRegistry/PalomarPolicy/blob/main/CONTRIBUTING.md) — Binding rules for Palomar Registry submissions.
+1. **Reduction.** If f on 𝔽₂⁸ has a nonzero period a, an invertible linear map sending the first basis vector to a turns f into a function h of the last seven coordinates. h is balanced of degree at most 3 when f is.
+2. **Classification (assumed).** h is affinely equivalent to one of the 768 listed functions.
+3. **Certificates.** For each listed function r there is a bent g on 𝔽₂⁸ with g(0, y) + g(1, y) = r(y). The kernel computes, for each g, the 256 counts #{x : g(x) + ⟨x, ω⟩ = 1} by a recursive halving of the truth table, and checks that each is 120 or 136, which is |W_g(ω)| = 16.
+4. **Transport.** An affine change of the seven variables extends to 𝔽₂⁸, and bent derivatives are preserved by affine changes of variables, so f is a derivative of a bent function.
+
+`TokarevaDerivative/Lemmas/Soundness.lean` proves that the functions the kernel runs compute what they are meant to, and includes tamper tests: a certificate with one changed digit is rejected.
+
+## Files
+
+| Path | Contents |
+| --- | --- |
+| `Challenge.lean` | The statements to audit: the definitions, the 768 tables and the five theorems, Mathlib imports only |
+| `Solution.lean` | The proved theorems; `comparator.json` checks them against `Challenge.lean` |
+| `TokarevaDerivative/Defs.lean` | The definitions and `repTables`, as in `Challenge.lean` |
+| `TokarevaDerivative/Basic.lean` | The certificates for `repTables`, the conditional theorem, and a non-vacuity check |
+| `TokarevaDerivative/Lemmas/Checker.lean` | The functions the kernel runs |
+| `TokarevaDerivative/Lemmas/Soundness.lean` | What those functions compute |
+| `TokarevaDerivative/Lemmas/Transport.lean` | Affine changes of variables |
+| `TokarevaDerivative/Lemmas/Reduction.lean` | The reduction from a period |
+| `TokarevaDerivative/Lemmas/Cert/` | Generated: the 768 certificates, 16 per kernel check |
+| `tools/certificates.json` | The certificates: for each function, its algebraic normal form, truth table, and a bent function |
+| `tools/gen_certs.py` | Writes `Lemmas/Cert/` from the certificates; `--check` compares |
+| `tools/check_tables.py` | Checks the 768 tables against Gillot and Langevin's file `B-0-3-7.dat` |
+| `formalization.yaml` | Sources, scope and AI use, in the [formalization.yaml](https://github.com/mathlib-initiative/formalization.yaml) format |
+| `scripts/`, `.github/` | The [Palomar](https://palomar-registry.org/) template's checks, run in CI |
+
+## Building
+
+Pinned to Lean v4.35.0-rc2 and the matching Mathlib. Every Lean file is a module, as the Palomar registry requires.
+
+```sh
+lake exe cache get               # fetch prebuilt Mathlib
+lake build                       # about a minute once Mathlib is cached; about 3 GB of memory
+python3 tools/gen_certs.py --check
+./scripts/kernels-local.sh       # replay in the NanoDa and con-ron kernels
+```
+
+The sources contain no `sorry` outside `Challenge.lean`, no `native_decide`, and use only the axioms `propext`, `Classical.choice` and `Quot.sound`.
+
+To check the tables against the published classification, download `B-0-3-7.dat` from <https://langevin.univ-tln.fr/project/agl7/aglclass.html> and run `python3 tools/check_tables.py B-0-3-7.dat`.
+
+## Credits and AI use
+
+- **Classification:** Valérie Gillot and Philippe Langevin. **Conjecture:** Natalia Tokareva.
+- **Certificates and formalization:** David I. Goldstick ([ORCID 0009-0000-3722-2887](https://orcid.org/0009-0000-3722-2887)), 2026.
+
+The search and the formalization were produced with Claude (Anthropic) in Claude Code, under the direction of David I. Goldstick, who is responsible for this work. The Lean kernel checks the proofs; whether the Lean statements say what is intended can be reviewed in `Challenge.lean`.
+
+## References
+
+- N. N. Tokareva, *On the set of derivatives of a Boolean bent function*, Prikl. Diskr. Mat. Prilozh. 9 (2016), 35 (in Russian). doi:10.17223/2226308X/9/14
+- V. Gillot, P. Langevin, *Classification of some cosets of the Reed–Muller code*, Cryptogr. Commun. 15 (2023). doi:10.1007/s12095-023-00652-4
+- A. Shaporenko, *Derivatives of bent functions in connection with the bent sum decomposition problem*, Des. Codes Cryptogr. 91 (2023), 1607–1625. doi:10.1007/s10623-022-01167-4
+- Y. Feng, H. Jiang, G. Li, T. Li, L. Tang, *A counterexample to Tokareva's conjecture on sums of two bent functions*, arXiv:2610.32239 (2026).
+- V. N. Potapov, *Existence of balanced functions that are not derivative of bent functions*, REDUNDANCY 2023, IEEE, 51–53. doi:10.1109/Redundancy59964.2023.10330175

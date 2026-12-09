@@ -1,16 +1,35 @@
 cff-version: 1.2.0
 message: "If you use this formalization, please cite it using the metadata below."
-title: "TEMPLATE: Formalization of <Paper Title> in Lean 4"
+title: "Lean 4 Verification of Bent-Function Certificates for Tokareva's Derivative Conjecture in Dimension 8"
 version: "1.0.0"
 license: "Apache-2.0"
-repository-code: "TEMPLATE: https://github.com/<owner>/<repo>"
+abstract: >-
+  Lean 4 proofs that each of 768 listed balanced Boolean functions of degree at most 3 in seven
+  variables is, as a function of eight variables, a derivative of a bent function; that this
+  property is preserved by affine changes of variables; and the dimension 8 case of Tokareva's
+  derivative conjecture, conditional on Gillot and Langevin's classification, which is not
+  proved here.
+repository-code: "https://github.com/innov8ion/tokareva-derivative-n8"
 authors:
-  - family-names: "TEMPLATE: Last"
-    given-names: "TEMPLATE: First"
-    orcid: "TEMPLATE: https://orcid.org/0000-0000-0000-0000"
+  - family-names: "Goldstick"
+    given-names: "David I."
+    orcid: "https://orcid.org/0009-0000-3722-2887"
 references:
   - type: article
-    title: "TEMPLATE: Original Paper Title"
-    identifiers:
-      - type: other
-        value: "TEMPLATE: arXiv:YYYY.NNNNNv1"
+    title: "Classification of some cosets of the Reed–Muller code"
+    authors:
+      - family-names: "Gillot"
+        given-names: "Valérie"
+      - family-names: "Langevin"
+        given-names: "Philippe"
+    journal: "Cryptography and Communications"
+    year: 2023
+    doi: "10.1007/s12095-023-00652-4"
+  - type: article
+    title: "On the set of derivatives of a Boolean bent function"
+    authors:
+      - family-names: "Tokareva"
+        given-names: "Natalia N."
+    journal: "Prikladnaya Diskretnaya Matematika. Prilozhenie"
+    year: 2016
+    doi: "10.17223/2226308X/9/14"

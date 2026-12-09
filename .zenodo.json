@@ -1,26 +1,43 @@
 {
-  "title": "TEMPLATE: Formalization of <Paper Title> in Lean 4",
+  "title": "Lean 4 Verification of Bent-Function Certificates for Tokareva's Derivative Conjecture in Dimension 8",
   "version": "1.0.0",
-  "description": "TEMPLATE: Machine-checked Lean 4 formalization of <Paper Title>.",
+  "description": "<p>A Lean 4 development on the dimension 8 case of Tokareva's derivative conjecture (2016): for even <i>n</i>, every balanced Boolean function on F<sub>2</sub><sup><i>n</i></sup> of algebraic degree at most <i>n</i>/2 − 1 with a nonzero period is a derivative <i>g</i>(<i>x</i>) + <i>g</i>(<i>x</i> + <i>a</i>) of a bent function <i>g</i>. The conjecture holds for <i>n</i> ≤ 6 and fails for every even <i>n</i> ≥ 10.</p><p>Proved without hypotheses: each of 768 listed functions on F<sub>2</sub><sup>7</sup>, which a script outside Lean matches to the balanced functions among the 3,486 class representatives of Gillot and Langevin's classification of functions of degree at most 3 under affine equivalence, is balanced, has degree at most 3 and is a derivative of a bent function on F<sub>2</sub><sup>8</sup> (Lean's kernel checks an explicit bent function for each); this property is preserved by affine changes of variables; and a function on F<sub>2</sub><sup>8</sup> with a nonzero period reduces to a function of seven coordinates.</p><p>Proved under one explicit hypothesis: the dimension 8 case of the conjecture, given that the 768 listed functions represent every balanced function of degree at most 3 on F<sub>2</sub><sup>7</sup>. That hypothesis is Gillot and Langevin's computer classification (Cryptography and Communications, 2023). It is not proved here, so this is not a complete formal proof of the dimension 8 case.</p>",
   "upload_type": "software",
   "access_right": "open",
   "license": "apache-2.0",
   "creators": [
     {
-      "name": "TEMPLATE: Last, First",
-      "affiliation": "TEMPLATE: Affiliation",
-      "orcid": "TEMPLATE: 0000-0000-0000-0000"
+      "name": "Goldstick, David I.",
+      "orcid": "0009-0000-3722-2887"
     }
   ],
   "keywords": [
     "Lean 4",
     "formal-verification",
     "Palomar",
-    "TEMPLATE: domain"
+    "bent functions",
+    "Boolean functions",
+    "Tokareva's conjecture",
+    "Reed-Muller codes"
   ],
   "related_identifiers": [
     {
-      "identifier": "TEMPLATE: arXiv:YYYY.NNNNNv1",
+      "identifier": "10.1007/s12095-023-00652-4",
+      "relation": "cites",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "arXiv:2208.02469v3",
+      "relation": "cites",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "10.17223/2226308X/9/14",
+      "relation": "cites",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "arXiv:2610.32239v1",
       "relation": "cites",
       "resource_type": "publication-preprint"
     }

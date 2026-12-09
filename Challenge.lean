@@ -1,18 +1,393 @@
 module
 
-public import Mathlib.Data.Nat.Basic
-
-public section
+public import Mathlib
 
 /-!
-# Advertised statement
+# Challenge: bent-function certificates for Tokareva's derivative conjecture in dimension 8
 
-This is the small, trusted surface a mathematical reader should audit. Prefer
-ordinary Mathlib definitions, document every new definition precisely, and
-state every headline claim here without hiding hypotheses or weakening the
-informal result.
+Boolean functions on `𝔽₂ⁿ` are maps `(Fin n → ZMod 2) → ZMod 2`. The Walsh–Hadamard transform of
+`f` is `W_f(ω) = ∑ₓ (-1)^(f(x) + ⟨x, ω⟩)`, and `f` is *bent* when `|W_f(ω)| = 2^(n/2)` for every
+`ω`. The algebraic degree of `f` is at most `d` when `f` is the evaluation of a polynomial over
+`𝔽₂` of total degree at most `d`.
+
+Tokareva conjectured (2016) that, for even `n`, every balanced Boolean function on `𝔽₂ⁿ` of
+algebraic degree at most `n/2 - 1` with a nonzero period is a derivative `g(x) + g(x + a)` of a
+bent function `g`. The conjecture is false for every even `n ≥ 10` (Feng, Jiang, Li, Li and Tang,
+2026) and was known to hold for `n ≤ 6`. This file concerns `n = 8`, where `n/2 - 1 = 3`.
+
+A function on `𝔽₂⁸` with a nonzero period is, after an invertible linear change of variables, a
+function `h` of the last seven coordinates. Gillot and Langevin (2023) classified the Boolean
+functions of degree at most `3` on `𝔽₂⁷` under affine equivalence by computer; 768 of their
+classes consist of balanced functions. `repTables` lists the truth tables of the 768 balanced
+functions in their published list of class representatives (a script outside Lean,
+`tools/check_tables.py`, compares the two). The theorems below show that each listed function,
+viewed as a function on `𝔽₂⁸`, is a derivative of a bent function, and that this property is
+preserved by affine equivalence. That the 768 functions represent every balanced function of degree at most `3` on
+`𝔽₂⁷` is Gillot and Langevin's result. It is not proved here: it is the hypothesis of the last
+theorem.
+
+*References:*
+- N. N. Tokareva, *On the set of derivatives of a Boolean bent function*, Prikl. Diskr. Mat.
+  Prilozh. 9 (2016), 35 (in Russian), doi:10.17223/2226308X/9/14.
+- V. Gillot, P. Langevin, *Classification of some cosets of the Reed–Muller code*, Cryptogr.
+  Commun. 15 (2023), doi:10.1007/s12095-023-00652-4, [arXiv:2208.02469](https://arxiv.org/abs/2208.02469).
+- Y. Feng, H. Jiang, G. Li, T. Li, L. Tang, *A counterexample to Tokareva's conjecture on sums of
+  two bent functions*, [arXiv:2610.32239](https://arxiv.org/abs/2610.32239) (2026).
 -/
 
-/-- Replace this toy statement and docstring with the result being submitted. -/
-theorem PalomarTemplate.main_result (n : ℕ) : n + n = 2 * n := by
+@[expose] public section
+
+namespace TokarevaDerivative
+
+/-- Boolean functions on `𝔽₂ⁿ`. -/
+abbrev BoolFun (n : ℕ) := (Fin n → ZMod 2) → ZMod 2
+
+/-- The sign `(-1)^a` of `a ∈ 𝔽₂`, as an integer. -/
+def sgn (a : ZMod 2) : ℤ := if a = 0 then 1 else -1
+
+/-- The standard inner product `⟨x, ω⟩ = ∑ᵢ xᵢ ωᵢ` on `𝔽₂ⁿ`. -/
+def dot {n : ℕ} (x ω : Fin n → ZMod 2) : ZMod 2 := ∑ i, x i * ω i
+
+/-- The Walsh–Hadamard transform `W_f(ω) = ∑ₓ (-1)^(f(x) + ⟨x, ω⟩)`. -/
+def walsh {n : ℕ} (f : BoolFun n) (ω : Fin n → ZMod 2) : ℤ := ∑ x, sgn (f x + dot x ω)
+
+/-- `f` is bent: every Walsh coefficient has absolute value `2^(n/2)`. -/
+def IsBent {n : ℕ} (f : BoolFun n) : Prop := ∀ ω, |walsh f ω| = 2 ^ (n / 2)
+
+/-- `f` has algebraic degree at most `d`: it is the evaluation of a polynomial over `𝔽₂` in the
+variables `x₀, …, xₙ₋₁` of total degree at most `d`. -/
+def HasDegreeLE {n : ℕ} (f : BoolFun n) (d : ℕ) : Prop :=
+  ∃ p : MvPolynomial (Fin n) (ZMod 2), p.totalDegree ≤ d ∧ ∀ x, MvPolynomial.eval x p = f x
+
+/-- `f` is balanced: it takes the value `1` on exactly half of `𝔽₂ⁿ`. -/
+def IsBalanced {n : ℕ} (f : BoolFun n) : Prop :=
+  2 * (Finset.univ.filter fun x => f x = 1).card = 2 ^ n
+
+/-- `a` is a period of `f`: `f(x + a) = f(x)` for every `x`. -/
+def IsPeriod {n : ℕ} (f : BoolFun n) (a : Fin n → ZMod 2) : Prop := ∀ x, f (x + a) = f x
+
+/-- `f` is a derivative `D_a g(x) = g(x) + g(x + a)` of a bent function `g`, in some direction
+`a`. -/
+def IsBentDerivative {n : ℕ} (f : BoolFun n) : Prop :=
+  ∃ g : BoolFun n, IsBent g ∧ ∃ a : Fin n → ZMod 2, ∀ x, f x = g x + g (x + a)
+
+/-- The position of the point `x ∈ 𝔽₂ⁿ` in a truth table: the number whose binary digits are
+`x₀, x₁, …, xₙ₋₁`, most significant first. -/
+def index {n : ℕ} (x : Fin n → ZMod 2) : ℕ := ∑ i, (x i).val * 2 ^ (i.rev : ℕ)
+
+/-- The Boolean function on `𝔽₂ⁿ` with truth table `t`: its value at `x` is the binary digit of
+`t` in position `index x`, position `0` being the least significant. -/
+def ofTable {n : ℕ} (t : ℕ) : BoolFun n := fun x => if t.testBit (index x) then 1 else 0
+
+/-- A function `h` on `𝔽₂ⁿ` as a function of the last `n` coordinates of `𝔽₂ⁿ⁺¹`:
+`(lift h)(x₀, x₁, …, xₙ) = h(x₁, …, xₙ)`. The first basis vector is a period of `lift h`. -/
+def lift {n : ℕ} (h : BoolFun n) : BoolFun (n + 1) := fun x => h (Fin.tail x)
+
+/-- The truth tables, read by `ofTable`, of 768 Boolean functions on `𝔽₂⁷`: the balanced functions
+among the 3,486 class representatives in Gillot and Langevin's classification of the Boolean
+functions of degree at most `3` on `𝔽₂⁷` under affine equivalence. Lean does not check that these
+are the functions of their published file; `tools/check_tables.py` does, outside Lean. -/
+def repTables : List ℕ := [
+  0x8e7235fa5350e8d89f9cdb14e814ac9c, 0xaa0c117bbb1dff9588d1cca6336a88e2, 0x0fa9b4de1eb85a30d28b96fc6930d2b8,
+  0x728efa355053d8e8afacd81727db5060, 0x41bdc9069c9f14249c9feb24eb179cac, 0x42bef9369f9c24149f9cdb14e814ac9c,
+  0xb24e09c66f6cd4e46f6c2be418e45c6c, 0x4db1f63990932b1b9093d41be71ba393, 0x663fe18b4b12cca6bb1dc3a93c9a442e,
+  0x99c01e74b4ed335944e23c56c365bbd1, 0xaaf32d4787de006a77d10f65f05688e2, 0x005987ed2d74aac0dd7ba5cf5afc2248,
+  0x336ab4dee1b8660cee4896fc9630ee84, 0xcc954b211e4799f311b7690369cf117b, 0xb71103969a3c2ebb95ccde4b124b59cc,
+  0x48eefc6965c3d1446a3321b4edb4a633, 0xb8e10c6695cc214b9a3cd1bb1dbb563c, 0x471ef3996a33deb465c32e44e244a9c3,
+  0x4811fc96653cd1bb6acc214bed4ba6cc, 0xb7ee03699ac32e449533deb412b45933, 0x1d44a9c3cf967b113f99741e47e10c66,
+  0xe2bb563c306984eec0668be1b81ef399, 0x2e889a0f03a5b722f3aab82d742d3faa, 0xd17765f0fc5a48dd0c5547d28bd2c055,
+  0xedb45933c099741e30967b11b711fc96, 0x124ba6cc3f668be1cf6984ee48ee0369, 0xb7ee03699ac32e446acc214bed4ba6cc,
+  0x4811fc96653cd1bb9533deb412b45933, 0x47e1f366953321b49ac3d144e2bba93c, 0xb81e0c996accde4b653c2ebb1d4456c3,
+  0xb8e10c666a33deb465c32e441dbb563c, 0x471ef39995cc214b9a3cd1bbe244a9c3, 0xe2bb563c306984ee3f99741e47e10c66,
+  0x1d44a9c3cf967b11c0668be1b81ef399, 0x4811fc969ac32e449533deb4ed4ba6cc, 0xb7ee0369653cd1bb6acc214b12b45933,
+  0x2e779af0fca54822f355b8d28b2dc0aa, 0xd188650f035ab7dd0caa472d74d23f55, 0x9566de1eb84bf333b7bb03c3303c8444,
+  0xc0338b4b12e15999e2ee56969a962eee, 0x3fcc74b4ed1ea6661d11a9696569d111, 0x3f33744b121e5966e21156696596d1ee,
+  0xc0cc8bb4ede1a6991deea9969a692e11, 0x9a69d111b744fc3c474bf333c0cc74b4, 0x65962eee48bb03c3b8b40ccc3f338b4b,
+  0x56a51ddd7b8830f08b873fff0c00b878, 0xc0338b4bed1ea6661d11a9699a962eee, 0x3fcc74b412e15999e2ee56966569d111,
+  0x0cff478721d26aaad1dd65a5565ae222, 0xa655ed2d8b78c0007b77cf0ffcf04888, 0x303c7b44e2eea996ed1e59669566211e,
+  0xcfc384bb1d11566912e1a6996a99dee1, 0xc0cc8bb4121e59661deea9966596d1ee, 0x3f33744bede1a699e21156699a692e11,
+  0x6a66211eb8b4f3ccb744033ccf3c7b44, 0x9599dee1474b0c3348bbfcc330c384bb, 0xcf3c84441dee5696121ea6666a66de1e,
+  0x30c37bbbe211a969ede15999959921e1, 0x65962eeeb744fc3cb8b40cccc0cc74b4, 0x9a69d11148bb03c3474bf3333f338b4b,
+  0x47b4f3336a99de1e9a96d1111d115696, 0xb84b0ccc956621e165692eeee2eea969, 0xb74403c39a692eee6a6621e1ede1a666,
+  0x48bbfc3c6596d1119599de1e121e5999, 0x7b88cf0f56a5e222a6aaed2d212d6aaa, 0x847730f0a95a1ddd595512d2ded29555,
+  0xb7bb033c6569d1ee6a99211e12e15966, 0x4844fcc39a962e119566dee1ed1ea699, 0x1d11a996cfc37b44c0338bb4b84bf3cc,
+  0xe2ee5669303c84bb3fcc744b47b40c33, 0x2edd9a5afc0f4888f3ffb8788b87c000, 0xd12265a503f0b7770c00478774783fff,
+  0x6a331d77471e305ab7113f553096b8d2, 0x95cce288b8e1cfa548eec0aacf69472d, 0xa9f0deb47b220c6674d2fc960caa84ee,
+  0x560f214b84ddf3998b2d0369f3557b11, 0x9533d144b81efc69b7ee0c9930698b1e, 0xc09984eeedb4a9c3e244593365c3deb4,
+  0xcf968be11d445933ed4b563c95332e44, 0x3f667b11124b563ce244593365c3deb4, 0x65c321b4b711f366b8e10396c0997bee,
+  0x9ac3deb448110c6647e1fc963f9984ee, 0x3069741ee2bba6cced4b563c95332e44, 0xfca5b8d22e776a0021879af059ffe288,
+  0x035a472dd18895ffde78650fa6001d77, 0x6a992eee47b403c34844f333cfc374b4, 0x59aa1ddd748730f084883fff030fb878,
+  0xcfc38bb41d11596612e1a9966a99d1ee, 0x9a69de1e48bb0ccc474bfc3c3f338444, 0xfc0fb8782edd6aaa212d9a5a5955e222,
+  0x48bbf3336596de1e9599d111121e5696, 0xb7440ccc9a6921e16a662eeeede1a969, 0xe2ee5966303c8bb43fcc7b4447b4033c,
+  0x1d11a699cfc3744bc03384bbb84bfcc3, 0x121ea996c0cc7b44cf3c8bb4b744f3cc, 0xede156693f3384bb30c3744b48bb0c33,
+  0xb7440ccc6596de1e6a662eee121e5696, 0x48bbf3339a6921e19599d111ede1a969, 0x1deea666cf3c74b4c0cc8444b8b4fc3c,
+  0xe211599930c38b4b3f337bbb474b03c3, 0x1d4ba9ccf3a54722c0698bee842dcfaa, 0xe2b456330c5ab8dd3f9674117bd23055,
+  0xb8110c9656ffe27865332eb421776af0, 0x47eef369a9001d879accd14bde88950f, 0x2e879a00c06974eef3a5b822b7e1fc66,
+  0xd17865ff3f968b110c5a47dd481e0399, 0xe24b56cc0ca5b8223f6974ee7b2d30aa, 0x1db4a933f35a47ddc0968b1184d2cf55,
+  0x12eea669fc00488730337bb474773ff0, 0xed11599603ffb778cfcc844b8b88c00f, 0xedee59690300b787cf3384b48b77c0f0,
+  0x8b773ff06599d11e56551dd212115996, 0x7488c00f9a662ee1a9aae22dedeea669, 0xb74b03cc59a5ed226a6921ee2e2d65aa,
+  0x48b4fc33a65a12dd9596de11d1d29a55, 0x7477c0f09a992e1ea955e2d2ed11a696, 0xb8bb0c3c5655e2d265992e1e21dd6a5a,
+  0x1211a696fcff4878cf3384b48b77c0f0, 0x2e2d9aaac0c37444f30fb888b74bfccc, 0xd1d265553f3c8bbb0cf0477748b40333,
+  0x484bfccca6a512229569deeed12d9aaa, 0xb7b40333595aeddd6a9621112ed26555, 0xede1a699030f4877cf3c7b448b783f00,
+  0xde2d955530c37bbbfcf04888b8b40ccc, 0x21d26aaacf3c8444030fb777474bf333, 0x212d6a55303c7b44fc0f487747b4f3cc,
+  0xded295aacfc384bb03f0b788b84b0c33, 0xede1a699fcf0b78830c384bb8b783f00, 0x121e5966030f4877cf3c7b447487c0ff,
+  0xde2d9555cf3c8444030fb777b8b40ccc, 0x21d26aaa30c37bbbfcf04888474bf333, 0xb84bf333a95ae2226569d111ded26aaa,
+  0x47b40ccc56a51ddd9a962eee212d9555, 0xe2eea9960c0047783fcc8bb47b88cff0, 0x1d115669f3ffb887c033744b8477300f,
+  0x74783f009a96d1eea95a1d22ed1e5966, 0xb8b4f3cc565a1d226596d1ee21d295aa, 0x121e5966fcf0b788cf3c7b448b783f00,
+  0x7b8830f09566de1ea6aa12d2e2ee5696, 0x8477cf0f6a9921e15955ed2d1d11a969, 0xb744fc3c59aa12d26a66de1e2e229a5a,
+  0x48bb03c3a655ed2d959921e1d1dd65a5, 0x47b40ccca95ae2229a962eeeded26aaa, 0xb84bf33356a51ddd6569d111212d9555,
+  0xd8dbaf9f36354171fa067242be423606, 0x27245060c9cabe8e05f98dbd41bdc9f9, 0x727105359c9febdb50acd8e814e89cac,
+  0x8d8efaca63601424af532717eb176353, 0x41bd36f950ac27e89c9f14db2724af60, 0xbe42c906af53d8176360eb24d8db509f,
+  0xe4e793a3f5f682b239c5b181827e0a3a, 0x1b186c5c0a097d4dc63a4e7e7d81f5c5, 0x1b186c5cf5f682b2c63a4e7e827e0a3a,
+  0xe4e793a30a097d4d39c5b1817d81f5c5, 0xebe89cac0506724236cabe8e728efaca, 0x14176353faf98dbdc93541718d710535,
+  0xb1bdc6f95f53281793601b24d7245f60, 0xe41793530af97dbdc6ca4e8e828e0aca, 0x1be86cacf50682423935b1717d71f535,
+  0x4ebd39f95fac28e8939f1bdb2824a060, 0xb142c606a053d7176c60e424d7db5f9f, 0xbeb2c9f6505c27186390ebd427d4af90,
+  0x414d3609afa3d8e79c6f142bd82b506f, 0xe4e893ac0a067d4239cab18e7d8ef5ca, 0xedb4a9c3fca5b8d230968be18b2d305a,
+  0xb8e1fc96560f127865c3deb421879af0, 0xe2bba6cc0c5548223f9984ee7bddc0aa, 0x1d445933f3aab7ddc0667b1184223f55,
+  0x8d7ec9099c6fd818505ceb2bebe75090, 0x728136f6639027e7afa314d41418af6f, 0x7d8e39f96c9f28e8a0ac1bdb1b17a060,
+  0x8271c6069360d7175f53e424e4e85f9f, 0xbe4dfa3a50a314d4636fd818272b9c5c, 0x728136f69c6fd818afa314d4ebe75090,
+  0x28db6cacc6358242f5f94e8eb1bd0aca, 0xd724935339ca7dbd0a06b1714e42f535, 0xb2be09365c50e7d86f9c2b142bd86f50,
+  0x424ef9c6aca017289f6cdbe4db289fa0, 0xbdb10639535fe8d76093241b24d7605f, 0xb1b2c6099390e42b936f1bd41be7935c,
+  0x4eb239096c901b2b6c6fe4d4e4e76c5c, 0x728e0535af53d8e8afac2717d8db5060, 0x8281f53aa0a3d7185fa3d718d72b5f90,
+  0x8d71facaaf53d8e85053d8e8d8db5060, 0xa559d2e2877bf0c0787bf0c0f0f37848, 0x5aa62d1d78840f3f87840f3f0f0c87b7,
+  0xbbb8cc03999aee21996511de11ed9956, 0x11ed665633cf4474cccf44744447ccfc, 0x2dd15a6a0ff37848f0f37848787bf0c0,
+  0x8e82f939aca0db1bac5f24e424d7ac6c, 0x717d06c6535f24e453a0db1bdb285393, 0x424e35f59f93e8289f6c17d7e81b60a0,
+  0xe7eb9050c5c9b2723ac9b272b2413afa, 0x18146faf3a364d8dc5364d8d4dbec505, 0x717d06c6535f24e4ac5f24e424d7ac6c,
+  0x8e82f939aca0db1b53a0db1bdb285393, 0xf059bb21d27b9903d28466fc5a0cee74, 0xf059bb212d8466fc2d7b99035a0cee74,
+  0x00a94bd1dd74960cdd8b69f3aafc1e84, 0x0fa644de2d8466fcd28466fc5a0cee74, 0xff56b42edd74960c2274960caafc1e84,
+  0x00a94bd1228b69f3dd8b69f35503e17b, 0x66652d1dbbb8f0c0bb470f3fcc307848, 0xaa56e12e8874c30c7774c30cfffc4b84,
+  0x55a91ed1778b3cf3888b3cf30003b47b, 0x0f0c44742d2e6656d22e66565aa6eede, 0xa5a6eede8784ccfc7884ccfcf00c4474,
+  0x22216959fffcb484ff034b7b88743c0c, 0xeeeda5953330784833cf87b744b8f0c0, 0x22de69a600fc4b84fffc4b847774c30c,
+  0x77743c0c55561e2eaa561e2e22de96a6, 0xddde96a6fffcb48400fcb48488743c0c, 0xbbb8f0c0999ad2e2669ad2e2ee125a6a,
+  0x44470f3f66652d1d99652d1d11eda595, 0x30c37bbb12e15999121ea6669a962eee, 0xcf3c8444ed1ea666ede159996569d111,
+  0xa9a5e2dd74783f007487c0ff03f0b788, 0x565a1d228b87c0ff8b783f00fc0f4877, 0x6a9921e1b744fc3cb7bb03c3c0cc74b4,
+  0x9566de1e48bb03c34844fc3c3f338b4b, 0xa655ed2d7b8830f07b77cf0f0c00b878, 0x56a51ddd8b78c0008b873ffffcf04888,
+  0x303c7b44121e5966ed1e59666596d1ee, 0xcfc384bbede1a69912e1a6999a692e11, 0x9566de1eb744fc3c4844fc3cc0cc74b4,
+  0x6a9921e148bb03c3b7bb03c33f338b4b, 0xcf3c8444ed1ea666121ea6669a962eee, 0x30c37bbb12e15999ede159996569d111,
+  0xb84bf3339a69d1119a962eee121ea666, 0x47b40ccc65962eee6569d111ede15999, 0x212d6a55fcf0b788fc0f48778b783f00,
+  0x2edd65a5f300b878f3ff4787848830f0, 0xd1229a5a0cff47870c00b8787b77cf0f, 0x12e15999cf3c8444cfc37bbbb8b40ccc,
+  0x121e5966303c7b44cf3c7b4447b4f3cc, 0xede1a699cfc384bb30c384bbb84b0c33, 0x1dee56963fcc74b4c0cc74b44844fc3c,
+  0xe211a969c0338b4b3f338b4bb7bb03c3, 0x47b40ccc65962eee9a962eee121ea666, 0xb84bf3339a69d1116569d111ede15999,
+  0x0f5687edd28b5a30d274a5cfa503d2b8, 0xcc95442eeeb7660c11b7660c993fee84, 0x41b2c9099c6f14d49c90eb2bebe79c5c,
+  0xb14239f96c9fe4246c601bdb1b176cac, 0x7d8ef535a05328e8a0acd717d7dba060, 0x4ebdc6066c9fe424939fe4241b176cac,
+  0xb1b2f5c56c6f28186c90d7e71be7a090, 0x4e4d0a3a9390d7e7936f2818e4185f6f, 0x8d8ec9f95053142450acebdb27db9cac,
+  0x72713606afacebdbaf531424d8246353, 0x8281c6f6a0a3e4d45fa3e4d4d72b6c5c, 0x7d7e39095f5c1b2ba05c1b2b28d493a3,
+  0xddde99a90003447400fcbb8b778bccfc, 0xe1e2a5953c3f78483cc087b74bb7f0c0, 0x778b33fc55a911deaaa911de22219956,
+  0x8874cc03aa56ee215556ee21ddde66a9, 0xdd219956ff03bb740003bb74888b33fc, 0xeeedaa9acccf88b833cf88b8bb470030,
+  0xb4b7f0c09695d2e26995d2e2e11d5a6a, 0x4b480f3f696a2d1d966a2d1d1ee2a595, 0x1e1d5a6a3c3f7848c33f78484bb7f0c0,
+  0xeeb7553fcc95771dcc6a88e244e2006a, 0x1148aac0336a88e23395771dbb1dff95, 0x441dff95663fddb766c02248ee48aac0,
+  0xbbe2006a99c02248993fddb711b7553f, 0xb4ed0f656930d2b869cf2d471eb85a30, 0x441dff9599c02248993fddb7ee48aac0,
+  0xbbe2006a663fddb766c0224811b7553f, 0x2284990c00a6bb2effa6bb2e772e33a6, 0xdd7b66f3ff5944d1005944d188d1cc59,
+  0x8bd2cfa5560f127856f0ed8721879af0, 0x84ddc0aaa6ffe28859ffe288d1776a00, 0xebe7506fc9c5724dc93a8db241b2053a,
+  0x1418af90363a8db236c5724dbe4dfac5, 0x414dfac5636fd8e763902718eb18af90, 0xbeb2053a9c9027189c6fd8e714e7506f,
+  0xb1bd0a35939f28179360d7e81be85f60, 0x4e42f5ca6c60d7e86c9f2817e417a09f, 0x4ebdf5356c9fd7176c6028e8e4e8a060,
+  0xb1420aca936028e8939fd7171b175f9f, 0x7281c909af5c14d4afa3eb2bd8d49c5c, 0x8d7e36f650a3eb2b505c14d4272b63a3,
+  0x4ebdf535936028e8939fd717e4e8a060, 0x4e42f5ca6c60d7e89360d7e81be85f60, 0xb1bd0a35939f28176c9f2817e417a09f,
+  0xeb185090c93a72b2363a72b2beb2fa3a, 0x14e7af6f36c58d4dc9c58d4d414d05c5, 0x1eeda565c33078b8c3cf8747b4b8f030,
+  0x22d19959ff0c4484fff3bb7b8884cc0c, 0xdd2e66a600f3bb7b000c4484777b33f3, 0x4448ffc0666adde2996adde211e2556a,
+  0xbbb7003f9995221d6695221dee1daa95, 0xeee2556accc0774833c07748bb48ffc0, 0x111daa95333f88b7cc3f88b744b7003f,
+  0x7784cc0c55a6ee2eaaa6ee2e222e66a6, 0x887b33f3aa5911d1555911d1ddd19959, 0x4dbe09c99063d414909c2bebe7eb5c9c,
+  0x718235f5ac5fe828aca017d7dbd760a0, 0x8e7dca0aac5fe828535fe828dbd760a0, 0x718235f553a017d7aca017d724289f5f,
+  0x21d265a5fc0fb878fcf047878b8730f0, 0x2edd6aaa0cff4888f3ff48887b77c000, 0xf7a15d0491383b622a7c7f2619b0b3ea,
+  0x9e373492f8ae52f443ea16b07026da7c, 0x61c8cb6d0751ad0bbc15e94f8fd92583, 0x4546b5b923dfd3df6764686454a8a4a8,
+  0xbab94a46dc202c20989b979bab575b57, 0x45b94ab9dcdfd3209864689b54575ba8, 0xba46b54623202cdf679b9764aba8a457,
+  0x4ab645b62c2f23d0976b6794a4a7ab58, 0xb549ba49d3d0dc2f6894986b5b5854a7, 0x768a798a10131fecab575ba8989b9764,
+  0x89758675efece01354a8a4576764689b, 0x1f1c101c7985767ac2c1323ef10dfef2, 0xe0e3efe3867a89853d3ecdc10ef2010d,
+  0x7985897a1f1cef1ca458ab5897946794, 0x867a7685e0e310e35ba754a7686b986b, 0x23dfd3204546b546fe02f102cdce3dce,
+  0xdc202cdfbab94ab901fd0efd3231c231, 0x3dc132c15b5854a71fe3ef1c2c2f23d0, 0xc23ecd3ea4a7ab58e01c10e3d3d0dc2f,
+  0x686b676b0ef2010d4a49bab67985767a, 0x97949894f10dfef2b5b64549867a8985, 0x54575b5732ce3d317675868a45b94a46,
+  0xaba8a4a8cd31c2ce898a7975ba46b5b9, 0x0102f1fd98646864dcdfd3df10ece0ec, 0xfefd0e02679b979b23202c20ef131f13,
+  0x0ef201f2686b6794d32f23d0e0e3ef1c, 0xf10dfe0d9794986b2cd0dc2f1f1c10e3, 0x3d3e323e5ba75458e0e3101cd32fdcd0,
+  0xc2c1cdc1a458aba71f1cefe32cd0232f, 0x3dc1cd3e5b58ab58e01cef1cd3d023d0, 0xc23e32c1a4a754a71fe310e32c2fdc2f,
+  0x01fdf10267649764dc20d320efec1fec, 0xfe020efd989b689b23df2cdf1013e013, 0xe54cbf194f1915b3c76e62c4386e62c4,
+  0x8c25d67026707cda51f8f452aef8f452, 0x73da298fd98f8325ae070bad51070bad, 0x0232586757980d32dfef7a45df1085ba,
+  0xfdcda798a867f2cd201085ba20ef7a45, 0x3e0e645b6ba4310ee3d34679e32cb986, 0xc1f19ba4945bcef11c2cb9861cd34679,
+  0x6ba4ce0ec1f164a4b679ec2c4979ec2c, 0x945b31f13e0e9b5b498613d3b68613d3, 0x57670d32fd32a7988aba2f1075ba2f10,
+  0xa898f2cd02cd58677545d0ef8a45d0ef, 0x0d3d5768a768fdc2d0e0754a2fe0754a, 0xf2c2a8975897023d2f1f8ab5d01f8ab5,
+  0x86df89df2c8a2375a4fd54025bfd5402, 0x89d0792fdc7a2c7a540d5b0d54f2a4f2, 0x762f86d02385d385abf2a4f2ab0d5b0d,
+  0xb5ecbaec1fb91046683198ce973198ce, 0x4a134513e046efb997ce673168ce6731, 0xbae34a1c10b6e0b6673e683e983e683e,
+  0x867a76852c2fdc2fa458ab585b58ab58, 0x7985897ad3d023d05ba754a7a4a754a7, 0x898a797523dfd3dfaba8a4a854a8a4a8,
+  0x7675868adc202c2054575b57ab575b57, 0xb549ba49e0e3ef1c6894986b686b6794, 0x4ab645b61f1c10e3976b67949794986b,
+  0x89758675dcdfd32054a8a45754575ba8, 0x768a798a23202cdfab575ba8aba8a457, 0x86858985d32fdcd05b58aba75ba75458,
+  0x797a767a2cd0232fa4a75458a458aba7, 0xe01c10e3b5b645b63dc132c13d3ecd3e, 0x1fe3ef1c4a49ba49c23ecd3ec2c132c1,
+  0x867a7685d3d023d05ba754a75b58ab58, 0x7985897a2c2fdc2fa458ab58a4a754a7, 0xefec1f13ba464a4632313d3132cec2ce,
+  0x1013e0ec45b9b5b9cdcec2cecd313d31, 0x867a897a2c2f23d05ba7ab58a4a7ab58, 0x79857685d3d0dc2fa45854a75b5854a7,
+  0xb5b6bab61fe3101c686b9894976b9894, 0x4a494549e01cefe39794676b6894676b, 0xefece0ec45b94a463231c2cecd31c2ce,
+  0x10131f13ba46b5b9cdce3d3132ce3d31, 0xd32f23d0797a897a0ef201f2f1f201f2, 0x2cd0dc2f86857685f10dfe0d0e0dfe0d,
+  0xe0e3101c4ab6bab63d3e323ec23e323e, 0x1f1cefe3b5494549c2c1cdc13dc1cdc1, 0x976b986b3d3e32c1b54945b64a4945b6,
+  0x68946794c2c1cd3e4ab6ba49b5b6ba49, 0xab57a45701020efd8975798a7675798a, 0x54a85ba8fefdf102768a8675898a8675,
+  0x989b979b32ce3d31bab94a4645b94a46, 0x67646864cd31c2ce4546b5b9ba46b5b9, 0xc2c1cdc1976b98941f1cefe31fe3101c,
+  0x3d3e323e6894676be0e3101ce01cefe3, 0x989b979bcd31c2ce4546b5b945b94a46, 0x6764686432ce3d31bab94a46ba46b5b9,
+  0x9864689bcdce3dce45b94ab94546b546, 0x679b97643231c231ba46b546bab94ab9, 0x9794676bc23e323e4a4945494ab6bab6,
+  0x686b98943dc1cdc1b5b6bab6b5494549, 0xaba85b57fe020e0276757975768a868a, 0x5457a4a801fdf1fd898a868a89757975,
+  0xfe02f10254575ba823dfd320dcdfd320, 0x01fd0efdaba8a457dc202cdf23202cdf, 0x979498943dc1323e4a49bab6b549bab6,
+  0x686b676bc23ecdc1b5b645494ab64549, 0xcdcec2ce679b68641013e0ecef13e0ec, 0x32313d319864979befec1f1310ec1f13,
+  0x43d94cd91673198c9e046efb9efb9104, 0xbc26b326e98ce67361fb910461046efb, 0x168ce6734326b326cb51c451cbae3bae,
+  0xe973198cbcd94cd934ae3bae3451c451, 0x2540d5bf70ea80eaf89df79df8620862, 0xdabf2a408f157f1507620862079df79d,
+  0x4cd643d6e683e97c910b61f46e0b61f4, 0xb329bc29197c16836ef49e0b91f49e0b, 0x168c198cbcd9b326cb513bae34513bae,
+  0xe973e67343264cd934aec451cbaec451, 0x7f1a701ad54fdab0a2c752385dc75238, 0x80e58fe52ab0254f5d38adc7a238adc7,
+  0x7fe58f1ad5b025b0a238ad385d38ad38, 0x801a70e52a4fda4f5dc752c7a2c752c7, 0x1673e68cbc264c26cbaec4ae34aec4ae,
+  0xe98c197343d9b3d934513b51cb513b51, 0x6ef461f43b5e34a14cd6bc294c2943d6, 0x910b9e0bc4a1cb5eb32943d6b3d6bc29,
+  0x52c8a2370762f7628f1580158fea7fea, 0xad375dc8f89d089d70ea7fea70158015, 0x6ef461f4c4a1cb5eb32943d64c2943d6,
+  0x910b9e0b3b5e34a14cd6bc29b3d6bc29, 0x5d385238f76df89280e5701a7fe5701a, 0xa2c7adc70892076d7f1a8fe5801a8fe5,
+  0x61fb9104cbae3baebc26b3264326b326, 0x9e046efb3451c45143d94cd9bcd94cd9, 0xdf10d01075457aba02cdf232fdcdf232,
+  0x20ef2fef8aba8545fd320dcd02320dcd, 0xe32cec2c497946863ef1ce0ec1f1ce0e, 0x1cd313d3b686b979c10e31f13e0e31f1,
+  0x85b5754a2fe0dfe058685768a7685768, 0x7a4a8ab5d01f201fa797a8975897a897, 0xe0d0102fb57a457a3d0d320d3df2cdf2,
+  0x1f2fefd04a85ba85c2f2cdf2c20d320d, 0xba8a4a75ef201f206757685767a897a8, 0x4575b58a10dfe0df98a897a898576857,
+  0x894679b9dcec2cec549b5b9b5464a464, 0x76b986462313d313ab64a464ab9b5b9b, 0xd3e3231c79b689b60e3e013ef13e013e,
+  0x2c1cdce386497649f1c1fec10ec1fec1, 0xe02f10d04a7aba7a3df232f2c2f232f2, 0x1fd0ef2fb5854585c20dcd0d3d0dcd0d,
+  0xdc132cec7646864601ce0ecefece0ece, 0x23ecd31389b979b9fe31f1310131f131, 0x98579757cdfdc202458ab57545754a8a,
+  0x67a868a832023dfdba754a8aba8ab575, 0xfece0e31ab645b6423132c1323ecd3ec, 0x975898583d0d32f24a85ba7ab585ba7a,
+  0x68a767a7c2f2cd0db57a45854a7a4585, 0xfe310ece5464a46423ec2cecdcec2cec, 0x01cef131ab9b5b9bdc13d3132313d313,
+  0x4f7fbf80e52a152a92a29da26da29da2, 0xb080407f1ad5ead56d5d625d925d625d, 0x26e9d6168cbc7cbcfb34f4340434f434,
+  0xd91629e97343834304cb0bcbfbcb0bcb, 0x04cbf434ae9e5e9ed916d6162616d616, 0xfb9dc862aec862c88cbfbf407340bf40,
+  0x62fb510437aefbae15d92626ea262626, 0x9d04aefbc8510451ea26d9d915d9d9d9, 0x6bf2a7f23ea70d581cd0d0d0e32fd0d0,
+  0x6b0d58f23e58f2581c2f2fd0e3d02fd0, 0xf791c46ea2c46ec480b3b34c7f4cb34c, 0x086e3b915d3b913b7f4c4cb380b34cb3,
+  0x6ef75d083ba2f7a219d52a2ae62a2a2a, 0x9108a2f7c45d085de62ad5d519d5d5d5, 0x61f8a2f7cbad08a2192ada2519d5dada,
+  0x61075df7cb52f7a219d52525192a25da, 0x9ef8a20834ad085de62adadae6d5da25, 0x0761c46e52cb91c47fb3bcbc80b343bc,
+  0xcbad08a29e075d08b37f70704c7f8f70, 0x52346ec4079e3b6e2ae61616d5e6e916, 0x9ef8a208cb52f7a2e62adada192a25da,
+  0x079e3b6e52346ec47f4c43bc804cbcbc, 0x02643e9457ce6b3e468a7a7ab98a857a, 0xfd9bc16ba83194c1b975858546757a85,
+  0xfd64c194a8ce943eb98a857a468a7a7a, 0x029b3e6b57316bc146757a85b9758585, 0x52346ec4079e3b6e16da2a2ae9dad52a,
+  0xadcb913bf861c491e925d5d516252ad5, 0xad3491c4f89ec46ee9dad52a16da2a2a, 0x52cb6e3b07613b9116252ad5e925d5d5,
+  0xf7916ec45dc4c4914c80d5d54c7fd52a, 0xa2c43b91f76e6e3b19d58080e6d57f80, 0xa23b3b6ef7916ec4e6d57f8019d58080,
+  0x086e913b5234cb61b37f2a2a438fdada, 0x91f708a2cbad52f8d5194c4c25e9bcbc, 0x6e08f75d3452ad072ae6b3b3da164343,
+  0x5dc43b6e079e6134192a7f80e9da8f70, 0xa23bc491f8619ecbe6d5807f1625708f, 0x6402a70d31a8f2a713dfd0d0ecdf2fd0,
+  0x9bfda70dce57f2a7ec20d0d013202fd0, 0xa83194c1fd9bc16bdfece31c20ec1c1c, 0x02643e9457ce6b3e8a46b6b6754649b6,
+  0xa8ce943efd64c19420ec1c1cdfece31c, 0xcea8f2589b02a7f2468a7a7ab98a857a, 0x31570da764fd580db975858546757a85,
+  0x57ce6b3e02643e94dfece31c20ec1c1c, 0xcbadf75d9e07a2f7bc70808043707f80, 0xf861c491adcb913b8fbcb34c70bc4c4c,
+  0x52346ec4079e3b6eda16e6e6251619e6, 0xf89ec46ead3491c470bc4c4c8fbcb34c, 0x9ef8a208cb52f7a216da2a2ae9dad52a,
+  0x61075df734ad085de925d5d516252ad5, 0x079e3b6e52346ec48fbcb34c70bc4c4c, 0x5ec7386d0b6d6dc7291a4fb0d61ab0b0,
+  0x5ec7c7920b6d9238d6e54fb029e5b0b0, 0x6e08f75d3ba2a2f719d58080e6d57f80, 0x6ef7085d3b5d5df7192a7f80e62a8080,
+  0x3ba2a2f791f708a2b3802ad5b37f2a2a, 0xc45d5d086e08f75d4c7fd52a4c80d5d5, 0x6ef7f7a23b5da208e6d57f8019d58080,
+  0x5dc43b6e086e6ec4d5e6b34c2ae64c4c, 0xa23bc491f791913b2a194cb3d519b3b3, 0x5bc2683d0e683d972c1f1fe0d31fe0e0,
+  0xa43d97c2f197c2682c1f1fe0d31fe0e0, 0x940da7f2c1a7f2581c2f2fd0e32fd0d0, 0x6bf2a7f23e58f258e3d02fd01cd0d0d0,
+  0x940d580dc1a70da71c2fd02fe32f2f2f, 0x3ba2085d6e085df74c7f7f80b37f8080, 0xc45df7a291f7a2084c7f7f80b37f8080,
+  0xf76e3b6ea2c46ec47f4cb34c804c4c4c, 0x0891c4915d3b913b80b34cb37fb3b3b3, 0xa2c43b91f89e61cbd5194c4c25e9bcbc,
+  0x5d3bc46e07619e342ae6b3b3da164343, 0x91f7f75dcbadad07e62a808016da7070, 0x3b5da2086107f852b37f2a2a438fdada,
+  0xc4a25df79ef807ad4c80d5d5bc702525, 0x5dc43b6e079e6134d5e6b34c251643bc, 0xa23bc491f8619ecb2a194cb3dae9bc43,
+  0x9108f7a2cb52adf8192a7f80e9da8f70, 0x6ef7085d34ad5207e6d5807f1625708f, 0xa2c4c46ef89e9e342ae64c4cda16bcbc,
+  0x5d3b3b91076161cbd519b3b325e94343, 0xc4a2f75d9ef8ad07b37f8080438f7070, 0x3b5d08a2610752f84c807f7fbc708f8f,
+  0x91f7a208cbadf85219d52a2ae925dada, 0x6e085df7345207ade62ad5d516da2525, 0x3ba2f7a261f8adf8b3807f8043708f70,
+  0xc45d085d9e0752074c7f807fbc8f708f, 0xa2c46ec4f89e349e2ae6e6e6da161616, 0x5d3b913b0761cb61d519191925e9e9e9,
+  0x3ea8a7fd58cec19b4975d02085b91cec, 0x0d9b6b316bfd0d577a461cecb68ad020, 0x0d9b94ce6bfdf2a885b91cec4975d020,
+  0xf2646b3194020d577a46e313b68a2fdf, 0x58ce6b313ea80d572f131cece3dfd020, 0x6bfda7fd0d9bc19b1c20d020d0ec1cec,
+  0xa73194cec157f2a82f131cece3dfd020, 0x3ea8f2a858ce94ceb68a7a8a7a46b646, 0xc1570d57a7316b314975857585b949b9,
+  0x089e3b616ef85d077f434cbcb38f8070, 0x3badf7ad5dcb91cb4c70807080bc4cbc, 0xc4520852a2346e34b38f7f8f7f43b343,
+  0xf7613b616ef8a2f87f43b3434c708070, 0x089ec49e91075d0780bc4cbcb38f7f8f, 0xf761c49e9107a2f87f434cbcb38f8070,
+  0x6ef8a2f8089ec49ee6da2ada2a16e616, 0x91075d07f7613b611925d525d5e919e9, 0xa26e9191c408f7f7d5b3e64c197f2a80,
+  0xf73b3b3b6ea2a2a27f19b3194c2a802a, 0x5d916e6e3bf70808d5b3e64c197f2a80, 0xf2646b31a7313e647a46e31385b91cec,
+  0x0d9b6b3158ce3e6485b9e3137a461cec, 0xc157a7fd9402f2a849752fdfb68ad020, 0x0d9b94cea7313e6485b91cec85b91cec,
+  0xf26494ce58ce3e647a461cec7a461cec, 0x9402a7fdc157f2a81c202fdfe3dfd020, 0x94fd58fdc1a80da81cdfd0dfe3202f20,
+  0xa7316b31f2643e642f13e313d0ec1cec, 0x6bfd5802c157f2a8e3dfd020e3dfd020, 0xf2643e6458ce94ce7a46b6467a46b646,
+  0x58ce94cef2643e64d0ec1cecd0ec1cec, 0xc452f7ad9107a2f84c707f8fb38f8070, 0xf7613b61a2346e347f43b34380bc4cbc,
+  0x089ec49e5dcb91cb80bc4cbc7f43b343, 0x6ef8a2f8c4520852e6da2adae6da2ada, 0x91075d073badf7ad1925d5251925d525,
+  0xa16d6d6df4383838294fe54fd6b01ab0, 0x6ea25d5d3bf70808e680d57f197f2a80, 0x6e5da25d3b08f708e67f2a7f1980d580,
+  0x3b08f70891a25da2b32a7f2ab32a7f2a, 0xc4f708f76e5da25d4cd580d54cd580d5, 0x5b3d973d0e68c268d31f1f1f2ce0e0e0,
+  0x5bc297c2f1683d68d3e01fe0d3e01fe0, 0x6bf2a7f2c1580d58e3d02fd0e3d02fd0, 0x3b5df75d6e08a208b37f7f7f4c808080,
+  0xa2c46ec4086ec46e2ae6e6e62ae6e6e6, 0x5d3b913bf7913b91d5191919d5191919, 0xb8be2bd24714d47803366f5afc9c90f0,
+  0x484e17eeb7e4e844f3c653660c6caccc, 0xb7b1e811481b17bb0c39ac99f3935333, 0xde274d4b84d717bb9a50f63cc0a0accc,
+  0x7b82e8ee2172b21ec00aac669afaf696, 0x47bed4d21d4e8e22fc36905aa6c6caaa, 0xb8412b2de2b171dd03c96fa559393555,
+  0xb24bedebd4878b27f63c569c90f03050, 0x4db412142b7874d809c3a9636f0fcfaf, 0x42bbe2e424778428f933a66c9fffc0a0,
+  0xbd441d1bdb887bd706cc599360003f5f, 0xe8eeb74e8e22d1825366f3c635aa950a, 0x171148b171dd2e7dac990c39ca556af5,
+  0x8178ded8e7b4b8143af09a505c3cfc9c, 0x7e872127184b47ebc50f65afa3c30363, 0x1de4bdbb84d72488a66cf9333f5f6000,
+  0xe21b42447b28db77599306ccc0a09fff, 0xb841e7e121727ed203c9a3699afa3a5a, 0x7e87d1d7d4877bd73af06aa090f0c0a0,
+  0xdb2274727122de7260aa30facaaa9afa, 0x4db4e2e4e7b448e4f63ca66c5c3c0c6c, 0x1de4b2b4b7e418b4a66cf63c0c6c5c3c,
+  0x484edb22e24e7122f3c69faa59c635aa, 0xb7b124dd1db18edd0c396055a639ca55, 0xed147e784714d478569c3af0fc9c90f0,
+  0xee17b1b7bbe8e448559ff53f0060a0c0, 0xb74ee8ee1d4e42ee0cc6ac66a6c60666, 0xff1e9a84c3d20ce26c72f6e89c72ac42,
+  0x00e1657b3c2df31d938d0917638d53bd, 0xe2a9dd698b301e5a71c5b105d490befa, 0xde6ae1aa480cdd664d068dc617ac7dc6,
+  0x21951e55b7f32299b2f97239e8538239, 0x7b3044f0ed56783ce85c289cb2f6d89c, 0x1d5622968b301e5a8e3a4efad490befa,
+  0xeda6d2667bc0eeaa7ecabe0a24604e0a, 0xb86a7855d1f3bb662b0614398e531bc6, 0x479587aa2e0c4499d4f9ebc671ace439,
+  0xb86a87aa2e0cbb662b06ebc671ac1bc6, 0x1d3022f08b561e3c8e5c4e9cd4f6be9c, 0xedc0d2007ba6eecc7eacbe6c24064e6c,
+  0x4bc32156dda51d9ad8af4d3a8205bd3a, 0x4b3cde56dd5ae29ad850b23a82fa423a, 0x7700e26ae166dea6e46c8e06bec67e06,
+  0x0a2760b263bea38166b4f321c3e1fcde, 0x6c41f92b05d83a18ff2d95475a789ab8, 0x0a2760b29c415c7e994b0cdec3e1fcde,
+  0x361b5c8ea07d6042a57730e2ffddc0e2, 0x5f72ca18c914f6d4cc1ea67496b45674, 0xa08d35e736eb092b33e1598b694ba98b,
+  0x60e70a72f68136bef38b661ea921961e, 0x9f18f58d097ec9410c7499e156de69e1, 0xf68e63e460e85f2865e20f883f48ff88,
+  0x09719c1b9f17a0d79a1df077c0b70077, 0x53d4c6bec5b2fa72c0b8aad29a125ad2, 0xac2b39413a4d058d3f47552d65eda52d,
+  0x7019d5e9b3e919e9254c80bce6bc4cbc, 0x7ce5d91540eaeaead64f73bfea404040, 0xb0d615267326d9261a7cbf8cd98c738c,
+  0x7c1ad9eabfea15ead6b073401540bf40, 0x801925e943e9e9e9d54c70bc16bcbcbc, 0x98673d975b97f1976798c268a4680e68,
+  0x3ea79b57fd575757c15864a802a8a8a8, 0x168fb37fd57f7f7fe9704c802a808080, 0xd516e9e68fbcb34c19da252a43707f80,
+  0xd5e919e98f434343e6da2adabc707070, 0x251916e67fb34c4ce9d5da2ab37f8080, 0x25e6e9e67f4cb34ce92a252ab3807f80,
+  0x2a16e61670bcbcbce6da2adabc707070, 0x75e3b6ec85e346ecb92f7a20492f8a20, 0xda4ce9b32a4c19b3e97fda80197f2a80,
+  0x25b3e9b32a4ce64ce97f257fe6802a80, 0x25b3164cd5b3e64ce97fda80197f2a80, 0x2abce6bcdabc16bce6702a701670da70,
+  0x2f13e31320ececece3df2fdfec202020, 0x85b9b64675b9464649757a8ab9758a8a, 0x2f131cecdf13ecece3dfd02013df2020,
+  0x2fece3ecdfec13ece3202f201320df20, 0xdae6e9192ae61919e9d5da2a19d52a2a, 0xdae616e62ae6e6e6162ada2ae62a2a2a,
+  0x25e6dad52a192ad570b38f807f4c7f80, 0x162a16e619d5e6e6bc80bc4cb37f4c4c, 0xda19252ad5e6d52a70b38f807f4c7f80,
+  0xe9d516e6e62ae6e6437fbc4c4c804c4c, 0x19dae9e62516d52ab370434c8fbc7f80, 0xdae625d5d5192a2a704c8f7f7fb38080,
+  0xd5e92ada25e9dada7f4380708f437070, 0x25e6252ad5e6d52a8f4c8f807f4c7f80, 0xe6dae61616da16164c704cbcbc70bcbc,
+  0x31a7c19b0d6bfd57ce583e64f29402a8, 0x8fb325d5d5197f7f704cda2a2ae68080, 0x4c70e61616dabcbc4c70e61616dabcbc,
+  0x25b3257fd5b3d57fda4cda802a4c2a80, 0xda4c257fd5b32a80da4c257fd5b32a80, 0xbc2abce64c2a4ce6bc2abce64c2a4ce6,
+  0xa79ba757579b5757586458a8a864a8a8, 0xa79b58a8579ba8a8a79b58a8579ba8a8, 0x3e023ecece02cece3e023ecece02cece,
+  0xe9d58f7f19d57f7f162a7080e62a8080, 0xe9d58f7fe62a8080e9d58f7fe62a8080, 0x4c702adabc70dada4c702adabc70dada,
+  0xdae6bc4c2ae64c4cdae6bc4c2ae64c4c, 0x6b57a7579b57575794a858a864a8a8a8, 0x6b5758a89b57a8a86b5758a89b57a8a8,
+  0x6ba8a7a89ba857a86ba8a7a89ba857a8, 0x945758576457a857945758576457a857, 0x437f8f7fb37f7f7fbc8070804c808080,
+  0xe9d5da2a19d52a2ae9d5da2a19d52a2a, 0x80bc4cbc70bcbcbc80bc4cbc70bcbcbc, 0x43434cb3708f807fe916e6e6dada2a2a,
+  0x161625da16e9da25bc438f8fbcbc7070, 0x2a2ae619d52ae619807f4c4c7f7f4c4c, 0xe9e9da2516e9da2543bc7070bcbc7070,
+  0xb3b3807f4cb3807f19e62a2ae6e62a2a, 0xe6e6e61919e6e6194cb34c4cb3b34c4c, 0x7f7f807f807f807fd52a2a2a2a2a2a2a,
+  0x161925d516e6da2abcb38f7fbc4c7080, 0xd5dae6162adae6167f704cbc80704cbc, 0x2a2519e9d52519e9808fb3437f8fb343,
+  0x162516dae92516dabc8fbc70438fbc70, 0xe6d5e62a19d5e62a4c7f4c80b37f4c80, 0xe9da16da16da16da4370bc70bc70bc70,
+  0xe6e619e619e619e64c4cb34cb34cb34c, 0x19e6e6e6e6e6e6e6b34c4c4c4c4c4c4c, 0x161925d543b38f7fe9e6da2abc4c7080,
+  0xe6d5b37f19d5b37f192a4c80e62a4c80, 0x2a7fd57fd57fd57fd5802a802a802a80, 0x807f7f7f7f7f7f7f7f80808080808080,
+  0x83d9e5157c261aea7c261aea7c261aea, 0x26738c73d98c738cd98c738cd98c738c, 0xbf15151540eaeaea40eaeaea40eaeaea,
+  0x431619e6bc16e6e68fdad52a70da2a2a, 0x1643bc4316bcbcbcda8f708fda707070, 0xe9bc43bc16bcbcbc25708f70da707070,
+  0xb3e619e64ce6e6e67f2ad52a802a2a2a, 0x431916e68fd5da2ae9b3bc4c257f7080, 0x43e9e9e98f25252516bcbcbcda707070,
+  0xb3e619e67f2ad52a194cb34cd5807f80, 0xbc16161670dadada16bcbcbcda707070, 0xe9b343b3257f8f7f164cbc4cda807080,
+  0xe9b3bc4c257f7080e9b3bc4c257f7080, 0xbce616e6702ada2abce616e6702ada2a, 0x19b3b3b3d57f7f7fe64c4c4c2a808080,
+  0xe6b34cb3d5807f80e6b34cb3d5807f80, 0x16bcbcbcda70707016bcbcbcda707070, 0x83d9e51529734fbf7c261aead68cb040,
+  0xb3d519d5197fb37f4c2ae62ae6804c80, 0xbcda16da1670bc70bcda16da1670bc70, 0xbf15151515bfbfbf40eaeaeaea404040,
+  0xbfea15ea1540bf40bfea15ea1540bf40, 0x7fd5d5d5d57f7f7f802a2a2a2a808080, 0x4ce6e6e6e64c4c4c4ce6e6e6e64c4c4c,
+  0x29734fbfd68cb04029734fbfd68cb040, 0x7c261aea7c261aea7c261aea7c261aea, 0x197fb37fe6804c80197fb37fe6804c80,
+  0x15bfbfbfea40404015bfbfbfea404040, 0xd98c738cd98c738cd98c738cd98c738c, 0x40eaeaea40eaeaea40eaeaea40eaeaea,
+  0xd57f7f7f2a808080d57f7f7f2a808080, 0xf39a95fc6afc0c9a6c9ca050c6360afa, 0x0c656a039503f36593635faf39c9f505,
+  0x0a395f6c39f56ca0953f6ac0953f6ac0, 0xa06c0ac693a0390a3f6a3f6a3f6a3f6a, 0x5f93f5396c5fc6f5c095c095c095c095,
+  0xf56c5fc6c6a06c0a6a6a6a6a6a6a6a6a, 0xe916161625dadada43bcbcbc8f707070, 0x2ad5d5d5807f7f7fd52a2a2a7f808080,
+  0x19e6e6e6b34c4c4c19e6e6e6b34c4c4c, 0xe91925d543b38f7f16e6da2abc4c7080, 0x807f7f7f7f808080807f7f7f7f808080,
+  0x19d5b37fe62a4c8019d5b37fe62a4c80, 0x16dabc7016dabc7016dabc7016dabc70, 0xd57f2a80d57f2a80d57f2a80d57f2a80,
+  0xe64ce64ce64ce64ce64ce64ce64ce64c, 0x7f807f807f807f807f807f807f807f80, 0x6999a555c3330fff96665aaa3cccf000,
+  0x953f6ac0953f6ac0953f6ac0953f6ac0, 0x78787878787878787878787878787878, 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+
+/-- `repTables` has 768 entries. -/
+theorem repTables_length : repTables.length = 768 := by
   sorry
+
+/-- **The certificates.** Each of the 768 functions `h` listed in `repTables` is balanced and has
+algebraic degree at most `3`, and `h`, as a function of the last seven coordinates of `𝔽₂⁸`, is a
+derivative of a bent function. -/
+theorem certificates : ∀ t ∈ repTables,
+    IsBalanced (ofTable t : BoolFun 7) ∧ HasDegreeLE (ofTable t : BoolFun 7) 3 ∧
+      IsBentDerivative (lift (ofTable t : BoolFun 7)) := by
+  sorry
+
+/-- **Affine changes of variables.** For an invertible linear map `L` of `𝔽₂ⁿ` and a vector `b`,
+the function `x ↦ f(L x + b)` is a derivative of a bent function exactly when `f` is. -/
+theorem isBentDerivative_comp_affine {n : ℕ} (f : BoolFun n)
+    (L : (Fin n → ZMod 2) ≃ₗ[ZMod 2] (Fin n → ZMod 2)) (b : Fin n → ZMod 2) :
+    IsBentDerivative (fun x => f (L x + b)) ↔ IsBentDerivative f := by
+  sorry
+
+/-- **Reduction.** A function `f` on `𝔽₂ⁿ⁺¹` with a nonzero period is, after an invertible linear
+change of variables, a function `h` of the last `n` coordinates. If `f` is balanced then so is
+`h`, and every bound on the algebraic degree of `f` holds for `h`. -/
+theorem exists_lift_of_period {n : ℕ} (f : BoolFun (n + 1)) (a : Fin (n + 1) → ZMod 2)
+    (ha : a ≠ 0) (hp : IsPeriod f a) :
+    ∃ (h : BoolFun n) (L : (Fin (n + 1) → ZMod 2) ≃ₗ[ZMod 2] (Fin (n + 1) → ZMod 2)),
+      (∀ x, f (L x) = lift h x) ∧ (IsBalanced f → IsBalanced h) ∧
+        ∀ d, HasDegreeLE f d → HasDegreeLE h d := by
+  sorry
+
+/-- **Tokareva's derivative conjecture in dimension 8, given the classification.** Suppose that
+every balanced Boolean function of algebraic degree at most `3` on `𝔽₂⁷` is affinely equivalent
+to one of the 768 functions listed in `repTables`, which is what the classification of Gillot and
+Langevin asserts. Then every balanced Boolean function on `𝔽₂⁸` of algebraic degree at most
+`3 = 8/2 - 1` with a nonzero period is a derivative of a bent function. The hypothesis is not
+proved here. -/
+theorem tokarevaDerivative_eight_of_classification
+    (hclass : ∀ h : BoolFun 7, IsBalanced h → HasDegreeLE h 3 →
+      ∃ t ∈ repTables, ∃ (L : (Fin 7 → ZMod 2) ≃ₗ[ZMod 2] (Fin 7 → ZMod 2))
+        (b : Fin 7 → ZMod 2), ∀ x, h x = ofTable t (L x + b)) :
+    ∀ f : BoolFun 8, IsBalanced f → HasDegreeLE f 3 → (∃ a, a ≠ 0 ∧ IsPeriod f a) →
+      IsBentDerivative f := by
+  sorry
+
+end TokarevaDerivative
+
+end

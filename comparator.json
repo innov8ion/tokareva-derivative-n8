@@ -1,8 +1,18 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": ["PalomarTemplate.main_result"],
+  "theorem_names": [
+    "TokarevaDerivative.repTables_length",
+    "TokarevaDerivative.certificates",
+    "TokarevaDerivative.isBentDerivative_comp_affine",
+    "TokarevaDerivative.exists_lift_of_period",
+    "TokarevaDerivative.tokarevaDerivative_eight_of_classification"
+  ],
   "definition_names": [],
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
   "enable_nanoda": true
 }
