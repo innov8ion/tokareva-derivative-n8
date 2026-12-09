@@ -39,7 +39,7 @@ theorem TokarevaDerivative.tokarevaDerivative_eight_of_classification
 
 ## Status of the result
 
-The certificates were found by computer search on 9 December 2026. A literature search on the same day found the conjecture stated as verified for n ≤ 6 only (Shaporenko's 2023 article and 2024 thesis; Potapov, arXiv:2303.16547v3). The result has had one independent AI review of the computation and no peer review. The Lean statements and the metadata had one statement audit by a second AI model in a fresh read-only context, which returned PASS. The search itself is not part of the proof and is not in this repository.
+The certificates were found by computer search on 9 December 2026. A literature search on the same day found the conjecture stated as verified for n ≤ 6 only (Shaporenko's 2023 article and 2024 thesis; Potapov, arXiv:2303.16547v3). The result has had one independent AI review of the computation and no peer review. The Lean statements and the metadata had one statement audit on Claude Opus 5.5, a different model of the same family, in a fresh read-only context, which returned PASS. The search itself is not part of the proof and is not in this repository.
 
 ## How the proof works
 
@@ -89,7 +89,7 @@ To check the tables against the published classification, download `B-0-3-7.dat`
 - **Classification:** Valérie Gillot and Philippe Langevin. **Conjecture:** Natalia Tokareva.
 - **Certificates and formalization:** David I. Goldstick ([ORCID 0009-0000-3722-2887](https://orcid.org/0009-0000-3722-2887)), 2026.
 
-The search and the formalization were produced with Claude (Anthropic) in Claude Code, under the direction of David I. Goldstick, who is responsible for this work. The Lean kernel checks the proofs; whether the Lean statements say what is intended can be reviewed in `Challenge.lean`.
+The search and the formalization were produced with Claude (Anthropic) in Claude Code, using the model Claude Fable 5.2, under the direction of David I. Goldstick, who is responsible for this work. The Lean kernel checks the proofs; whether the Lean statements say what is intended can be reviewed in `Challenge.lean`.
 
 ## References
 

@@ -130,7 +130,7 @@ status:
 automation:
   methods:
     - method: "agent"
-      models: []
+      models: ["Claude Fable 5.2"]
       framework: "Claude Code"
       tool_setup: >-
         An AI coding agent ran the computer search for the certificates, wrote the definitions,
@@ -179,9 +179,12 @@ review:
     - "none"
   notes: >-
     No independent human review. The certificates were first checked by a standalone script and
-    by one independent AI review of the computation, then by Lean's kernel here. The statements and metadata had one statement audit by a second AI model,
-    different from the one that drafted them, in a fresh read-only context; it returned PASS,
-    and its wording suggestions were applied.
+    by one independent AI review of the computation, then by Lean's kernel here. The statements and metadata were drafted on Claude Fable 5.2 and
+    had one statement audit on Claude Opus 5.5, a different model of the same family, in a fresh
+    read-only context; it returned PASS, and its wording suggestions were applied. Nine of the
+    definitions (from `BoolFun` to `IsBentDerivative`) are reused from the author's earlier
+    formalization, where they were drafted on Claude Opus 5.5, so for those nine the audit was a
+    same-model audit; the auditor compared them with the definitions in arXiv:2610.32239v1.
 
 alignment:
   namespace: "TokarevaDerivative"
