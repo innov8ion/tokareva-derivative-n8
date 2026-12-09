@@ -39,7 +39,7 @@ theorem TokarevaDerivative.tokarevaDerivative_eight_of_classification
 
 ## Status of the result
 
-The certificates were found by computer search on 9 December 2026. A literature search on the same day found the conjecture stated as verified for n ≤ 6 only (Shaporenko's 2023 article and 2024 thesis; Potapov, arXiv:2303.16547v3). The result has had one independent AI review of the computation and no peer review. The Lean statements and the metadata had one statement audit on Claude Opus 5.5, a different model of the same family, in a fresh read-only context, which returned PASS. The search itself is not part of the proof and is not in this repository.
+The certificates were found by computer search on 9 December 2026. A literature search on the same day found the conjecture stated as verified for n ≤ 6 only (Shaporenko's 2024 thesis, whose third chapter presents results published in his 2023 article; Potapov, arXiv:2303.16547v3). The result has had one independent AI review of the computation and no peer review. The Lean statements and the metadata had one statement audit on Claude Opus 5.5, a different model of the same family, in a fresh read-only context, which returned PASS. The search itself is not part of the proof and is not in this repository.
 
 ## How the proof works
 
@@ -66,6 +66,7 @@ The certificates were found by computer search on 9 December 2026. A literature 
 | `tools/certificates.json` | The certificates: for each function, its algebraic normal form, truth table, and a bent function |
 | `tools/gen_certs.py` | Writes `Lemmas/Cert/` from the certificates; `--check` compares |
 | `tools/check_tables.py` | Checks the 768 tables against Gillot and Langevin's file `B-0-3-7.dat` |
+| `tools/verify_certificates.py` | Checks the certificates without Lean: each function is balanced of degree at most 3, each bent function is bent, and the derivative condition holds |
 | `formalization.yaml` | Sources, scope and AI use, in the [formalization.yaml](https://github.com/mathlib-initiative/formalization.yaml) format |
 | `scripts/`, `.github/` | The [Palomar](https://palomar-registry.org/) template's checks, run in CI |
 
@@ -84,6 +85,8 @@ The sources contain no `sorry` outside `Challenge.lean`, no `native_decide`, and
 
 To check the tables against the published classification, download `B-0-3-7.dat` from <https://langevin.univ-tln.fr/project/agl7/aglclass.html> and run `python3 tools/check_tables.py B-0-3-7.dat`.
 
+To check the certificates themselves without Lean, run `python3 tools/verify_certificates.py`, or `python3 tools/verify_certificates.py B-0-3-7.dat` to compare them with the published file as well. It needs only Python 3 and shares no code with the Lean proof or with the search that found the certificates; it reads algebraic normal forms the same way `tools/check_tables.py` does.
+
 ## Credits and AI use
 
 - **Classification:** Valérie Gillot and Philippe Langevin. **Conjecture:** Natalia Tokareva.
@@ -94,7 +97,9 @@ The search and the formalization were produced with Claude (Anthropic) in Claude
 ## References
 
 - N. N. Tokareva, *On the set of derivatives of a Boolean bent function*, Prikl. Diskr. Mat. Prilozh. 9 (2016), 35 (in Russian). doi:10.17223/2226308X/9/14
-- V. Gillot, P. Langevin, *Classification of some cosets of the Reed–Muller code*, Cryptogr. Commun. 15 (2023). doi:10.1007/s12095-023-00652-4
+- V. Gillot, P. Langevin, *Classification of some cosets of the Reed–Muller code*, Cryptogr. Commun. 15 (2023), 1129–1137. doi:10.1007/s12095-023-00652-4
 - A. Shaporenko, *Derivatives of bent functions in connection with the bent sum decomposition problem*, Des. Codes Cryptogr. 91 (2023), 1607–1625. doi:10.1007/s10623-022-01167-4
+- A. S. Shaporenko, *Construction of bent functions based on their derivatives and related open questions*, Candidate of Sciences dissertation, Novosibirsk State University, 2024 (in Russian).
 - Y. Feng, H. Jiang, G. Li, T. Li, L. Tang, *A counterexample to Tokareva's conjecture on sums of two bent functions*, arXiv:2610.32239 (2026).
 - V. N. Potapov, *Existence of balanced functions that are not derivative of bent functions*, REDUNDANCY 2023, IEEE, 51–53. doi:10.1109/Redundancy59964.2023.10330175
+- V. N. Potapov, *Upper bounds on the numbers of binary plateaued and bent functions*, Cryptogr. Commun. 16 (2024), 1347–1356. doi:10.1007/s12095-024-00766-3; arXiv:2303.16547v3

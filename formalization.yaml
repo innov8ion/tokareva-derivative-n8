@@ -34,7 +34,7 @@ sources:
     relationship: other
     note: >-
       Found by computer search on 2026-12-09 and first presented here. A search of the literature
-      on the same day (Shaporenko's 2023 article and 2024 thesis, Potapov's preprints, and the 2026
+      on the same day (Shaporenko's 2024 thesis, Potapov's preprints, and the 2026
       preprints that disprove the conjecture for n ≥ 10) found the conjecture stated as verified
       for n ≤ 6 only. The result is not peer reviewed.
   - title: "Classification of some cosets of the Reed–Muller code"
@@ -71,8 +71,9 @@ sources:
     location: "Designs, Codes and Cryptography 91(5) (2023), 1607–1625"
     relationship: "background"
     note: >-
-      Earlier work on the conjecture. The author's 2024 thesis, which contains this article's
-      results, says the conjecture was verified for n ≤ 6.
+      Earlier work on the conjecture; the article itself was not read. The author's 2024 thesis,
+      whose third chapter presents results published in this article, says the conjecture was
+      verified for n ≤ 6.
     license: "unknown"
     author_endorsement: "n/a"
   - title: "A counterexample to Tokareva's conjecture on sums of two bent functions"
