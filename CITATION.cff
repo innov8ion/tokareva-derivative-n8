@@ -10,6 +10,7 @@ abstract: >-
   derivative conjecture, conditional on Gillot and Langevin's classification, which is not
   proved here.
 repository-code: "https://github.com/innov8ion/tokareva-derivative-n8"
+doi: 10.5281/zenodo.25062387
 authors:
   - family-names: "Goldstick"
     given-names: "David I."

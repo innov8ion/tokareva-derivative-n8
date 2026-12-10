@@ -6,6 +6,9 @@ A Boolean function f on 𝔽₂ⁿ (n even) is *bent* when every Walsh coefficie
 
 The conjecture holds for n ≤ 6 and is false for every even n ≥ 10 ([arXiv:2610.32239](https://arxiv.org/abs/2610.32239)). This repository is about the remaining case, n = 8.
 
+- Palomar Registry: [PALOMAR-2026-12-10-000046](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-10-000046)
+- Zenodo archive: [10.5281/zenodo.25062387](https://doi.org/10.5281/zenodo.25062387) (all versions)
+
 **What is proved here, and what is not.**
 
 - **Proved, with no hypotheses.** Each of 768 listed functions on 𝔽₂⁷ is balanced, has degree at most 3 and is a derivative of a bent function on 𝔽₂⁸. They are the balanced functions among the 3,486 class representatives in Gillot and Langevin's classification of the functions of degree at most 3 on 𝔽₂⁷ under affine equivalence. Lean's kernel checks an explicit bent function for each. Being a derivative of a bent function is preserved by affine changes of variables, and a function on 𝔽₂⁸ with a nonzero period reduces to a function of seven coordinates.
