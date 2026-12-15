@@ -1,0 +1,4 @@
+# Count only the Lean proof in GitHub's language statistics; the scripts generate and check data.
+*.py linguist-detectable=false
+*.sh linguist-detectable=false
+*.rb linguist-detectable=false
